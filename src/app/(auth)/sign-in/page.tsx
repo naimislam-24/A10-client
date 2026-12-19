@@ -40,11 +40,13 @@ export default function SignInPage() {
     setLoading(true);
 
     try {
-      const { error } = await signIn.email({
+      const { error, data } = await signIn.email({
         email: email.trim(),
         password,
-        callbackURL: "/dashboard",
+        // callbackURL: "/dashboard",
       });
+      console.log(data?.user);
+      const login = data?.user;
 
       if (error) {
         setMessageType("error");
@@ -52,10 +54,19 @@ export default function SignInPage() {
         return;
       }
 
+      if (login?.role === "patient") {
+        router.push("/dashboard/patient");
+      }
+      if (login?.role === "admin") {
+        router.push("/dashboard/admin");
+      }
+      if (login?.role === "doctor") {
+        router.push("/dashboard/doctor");
+      }
       setMessageType("success");
       setMessage("Login successful!");
 
-      router.push("/dashboard");
+      // router.push("/dashboard");
       router.refresh();
     } catch (error) {
       console.error("Login error:", error);

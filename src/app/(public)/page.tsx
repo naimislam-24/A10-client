@@ -7,39 +7,42 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
+import Banner from "@/components/homepage/Banner";
 
-const dashboards = [
-  {
-    href: "/dashboard/admin",
-    title: "Admin Dashboard",
-    description:
-      "Hospital performance, appointments, doctors and department load at a glance.",
-    icon: ShieldCheck,
-    accent: "from-emerald-500 to-teal-600",
-  },
-  {
-    href: "/dashboard/doctor",
-    title: "Doctor Dashboard",
-    description:
-      "Today's schedule, upcoming appointments, earnings and patient reviews.",
-    icon: Stethoscope,
-    accent: "from-sky-500 to-blue-600",
-  },
-  {
-    href: "/dashboard/patient",
-    title: "Patient Dashboard",
-    description:
-      "Upcoming visit, health vitals, prescriptions and appointment history.",
-    icon: UserRound,
-    accent: "from-violet-500 to-purple-600",
-  },
-];
+// const dashboards = [
+//   {
+//     href: "/dashboard/admin",
+//     title: "Admin Dashboard",
+//     description:
+//       "Hospital performance, appointments, doctors and department load at a glance.",
+//     icon: ShieldCheck,
+//     accent: "from-emerald-500 to-teal-600",
+//   },
+//   {
+//     href: "/dashboard/doctor",
+//     title: "Doctor Dashboard",
+//     description:
+//       "Today's schedule, upcoming appointments, earnings and patient reviews.",
+//     icon: Stethoscope,
+//     accent: "from-sky-500 to-blue-600",
+//   },
+//   {
+//     href: "/dashboard/patient",
+//     title: "Patient Dashboard",
+//     description:
+//       "Upcoming visit, health vitals, prescriptions and appointment history.",
+//     icon: UserRound,
+//     accent: "from-violet-500 to-purple-600",
+//   },
+// ];
 
 export default function Home() {
   return (
     <div className="relative flex min-h-[calc(100vh-4rem)] flex-1 flex-col items-center justify-center overflow-hidden bg-brand-soft px-4 py-16">
       <div className="pointer-events-none absolute -top-32 left-1/2 -z-0 size-[480px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 right-0 -z-0 size-[360px] rounded-full bg-teal-500/10 blur-3xl" />
+
+      <Banner />
 
       <div className="relative z-10 w-full max-w-5xl text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -55,7 +58,7 @@ export default function Home() {
           patients. Choose a portal below to explore.
         </p>
 
-        <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
+        {/* <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
           {dashboards.map((dashboard) => {
             const Icon = dashboard.icon;
             return (
@@ -82,15 +85,15 @@ export default function Home() {
               </Link>
             );
           })}
-        </div>
+        </div> */}
 
-        <Link
+        {/* <Link
           href="/dashboard"
           className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <LayoutDashboard className="size-4" />
           Or jump straight into the workspace
-        </Link>
+        </Link> */}
       </div>
     </div>
   );
