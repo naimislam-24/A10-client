@@ -1,3 +1,12 @@
+/**
+ * TEMPORARY MOCK DATA — UI development only.
+ *
+ * Everything in this file is sample content used to render dashboard screens
+ * before the Express/MongoDB backend is connected. Do NOT ship as-is:
+ * replace the exports below with typed responses from the API service layer
+ * (see the backend integration phase) — component call sites can stay stable.
+ */
+
 export type AppointmentStatus =
   | "confirmed"
   | "pending"

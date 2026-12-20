@@ -42,6 +42,7 @@ const toneStyles: Record<NotificationTone, string> = {
   info: "bg-info/10 text-info",
 };
 
+/** TEMPORARY MOCK DATA — replaced by the notifications API in the backend phase. */
 function getRoleNotifications(role: UserRole | null): NotificationItem[] {
   if (role === "admin") {
     return [

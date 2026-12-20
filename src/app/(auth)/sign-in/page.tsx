@@ -15,6 +15,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
+import { CurrentYear } from "@/components/shared/CurrentYear";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -336,7 +337,7 @@ export default function SignInPage() {
 
         {/* Footer */}
         <p className="mt-6 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} CareSync. All rights reserved.
+          © <CurrentYear /> CareSync. All rights reserved.
         </p>
       </div>
     </main>

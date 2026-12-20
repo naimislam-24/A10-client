@@ -16,6 +16,7 @@ import {
   HeartPulse,
 } from "lucide-react";
 import { signUp } from "@/lib/auth-client";
+import { CurrentYear } from "@/components/shared/CurrentYear";
 
 type UserRole = "patient" | "doctor";
 
@@ -645,7 +646,7 @@ export default function SignUpPage() {
 
         {/* Footer */}
         <p className="mt-6 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} CareSync. All rights reserved.
+          © <CurrentYear /> CareSync. All rights reserved.
         </p>
       </div>
     </main>

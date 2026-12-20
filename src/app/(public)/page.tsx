@@ -1,12 +1,4 @@
-import Link from "next/link";
-import {
-  ArrowRight,
-  HeartPulse,
-  LayoutDashboard,
-  ShieldCheck,
-  Stethoscope,
-  UserRound,
-} from "lucide-react";
+import { HeartPulse } from "lucide-react";
 import Banner from "@/components/homepage/Banner";
 
 // const dashboards = [

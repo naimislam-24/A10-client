@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Bot,
   CalendarCheck,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   HeartPulse,
@@ -13,7 +12,6 @@ import {
   Search,
   ShieldCheck,
   Star,
-  Stethoscope,
   Users,
   Video,
 } from "lucide-react";
