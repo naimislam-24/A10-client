@@ -6,6 +6,7 @@ export default function DoctorAnalyticsPage() {
     <ModulePlaceholder
       eyebrow="Doctor Dashboard"
       title="Analytics & Earnings"
+      // title="Schedule & Slots"
       description="Track total appointments, total earnings, completed consultations, patient ratings, and monthly revenue trends."
       icon={Wallet}
       emptyTitle="Earnings analytics coming soon"

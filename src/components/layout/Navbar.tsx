@@ -346,7 +346,7 @@ export function Navbar({ role = null, userName }: NavbarProps) {
 
       setMobileOpen(false);
 
-      router.replace("/login");
+      router.replace("/sign-in");
       router.refresh();
     } catch (error) {
       console.error("Logout failed:", error);

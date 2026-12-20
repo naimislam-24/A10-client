@@ -153,19 +153,19 @@ export const dashboardNavigation: Record<UserRole, DashboardNavItem[]> = {
       description: "Today's schedule and consultation snapshot",
     },
     {
-      label: "Analytics & Earnings",
+      label: "Manage Schedule & Slots",
       href: "/dashboard/doctor/analytics",
       icon: ChartColumn,
       description: "Appointments, earnings, and patient ratings",
     },
     {
-      label: "Manage Schedule",
+      label: "My Patients Queue",
       href: "/dashboard/doctor/schedule",
       icon: CalendarClock,
       description: "Create and edit consultation slots",
     },
     {
-      label: "My Patients Queue",
+      label: "Analytics & Earnings",
       href: "/dashboard/doctor/patients",
       icon: Users,
       description: "Review patients, visit notes, and prescriptions",
