@@ -52,6 +52,7 @@
 // });
 
 import { betterAuth } from "better-auth";
+import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
@@ -62,6 +63,12 @@ export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+    },
+  },
 
   user: {
     additionalFields: {
@@ -126,4 +133,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+
+  // Issues real JWTs at GET /api/auth/token so API clients can send
+  // `Authorization: Bearer <jwt>` (used by src/services/slot.service.ts).
+  plugins: [jwt()],
 });

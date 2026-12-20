@@ -14,7 +14,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
-import { signIn } from "@/lib/auth-client";
+import { authClient, signIn } from "@/lib/auth-client";
 import { CurrentYear } from "@/components/shared/CurrentYear";
 
 export default function SignInPage() {
@@ -113,6 +113,12 @@ export default function SignInPage() {
   };
 
   const demoRoles = ["Patient", "Doctor", "Admin"];
+
+  const signIn = async () => {
+    const data = await authClient.signIn.social({
+      provider: "google",
+    });
+  };
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-50 via-white to-cyan-50 px-4 py-10">
@@ -292,9 +298,11 @@ export default function SignInPage() {
               </svg>
             )}
 
-            {googleLoading
-              ? "Connecting to Google..."
-              : "Continue with Google (BetterAuth)"}
+            <button onClick={signIn}>
+              {googleLoading
+                ? "Connecting to Google..."
+                : "Continue with Google"}
+            </button>
           </button>
 
           {/* Quick Demo Credentials */}
