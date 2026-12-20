@@ -1,7 +1,14 @@
 import axios from "axios";
-import { ISlotForm } from "@/types/slot";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+import type { ApiEnvelope } from "@/types/api";
+import type { ISlot, ISlotForm, SlotListData } from "@/types/slot";
+
+// `NEXT_PUBLIC_API_URL` points at the CareSync API origin (e.g. http://localhost:5000).
+// A trailing slash and/or `/api` suffix are normalised so every request is built as
+// `${API_URL}/api/slots/...` exactly once, whatever the env value looks like.
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000")
+  .replace(/\/+$/, "")
+  .replace(/\/api$/, "");
 
 // Better Auth endpoint (src/lib/auth.ts registers the `jwt()` plugin).
 const AUTH_TOKEN_URL = "/api/auth/token";
@@ -61,18 +68,34 @@ const getHeaders = async () => {
   };
 };
 
+/**
+ * Slot API used by the doctor workspace.
+ *
+ * Every request identifies the signed-in doctor by email — the API resolves the
+ * doctor document (`role: "doctor"`) from it, so the email must always be sent:
+ * in the body for POST/PATCH and as a query parameter for GET/DELETE.
+ */
 export const slotService = {
-  getAll: async (page: number, search: string) => {
-    const res = await axios.get(`${API_URL}/api/slots/my-slots`, {
-      ...(await getHeaders()),
-      params: { page, limit: 10, search },
-    });
+  /** Paginated, searchable list of the doctor's own slots. */
+  getAll: async (
+    page: number,
+    search: string,
+    email: string,
+  ): Promise<ApiEnvelope<SlotListData>> => {
+    const res = await axios.get<ApiEnvelope<SlotListData>>(
+      `${API_URL}/api/slots/my-slots`,
+      {
+        ...(await getHeaders()),
+        params: { page, limit: 10, search, email },
+      },
+    );
 
     return res.data;
   },
 
-  create: async (data: ISlotForm, email: string) => {
-    const res = await axios.post(
+  /** Opens a new bookable slot on the doctor's schedule. */
+  create: async (data: ISlotForm, email: string): Promise<ApiEnvelope<ISlot>> => {
+    const res = await axios.post<ApiEnvelope<ISlot>>(
       `${API_URL}/api/slots`,
       { ...data, email },
       await getHeaders(),
@@ -81,20 +104,29 @@ export const slotService = {
     return res.data;
   },
 
-  update: async (id: string, data: ISlotForm) => {
-    const res = await axios.patch(
+  /** Applies new date/time/fee/mode values to an open slot. */
+  update: async (
+    id: string,
+    data: ISlotForm,
+    email: string,
+  ): Promise<ApiEnvelope<ISlot>> => {
+    const res = await axios.patch<ApiEnvelope<ISlot>>(
       `${API_URL}/api/slots/${id}`,
-      data,
+      { ...data, email },
       await getHeaders(),
     );
 
     return res.data;
   },
 
-  delete: async (id: string) => {
-    const res = await axios.delete(
+  /** Removes a slot that has not been booked yet. */
+  delete: async (id: string, email: string): Promise<ApiEnvelope<null>> => {
+    const res = await axios.delete<ApiEnvelope<null>>(
       `${API_URL}/api/slots/${id}`,
-      await getHeaders(),
+      {
+        ...(await getHeaders()),
+        params: { email },
+      },
     );
 
     return res.data;

@@ -226,3 +226,10 @@ export function getRoleFromPathname(pathname: string): UserRole | null {
   }
   return null;
 }
+
+/** Workspace root that belongs to a role; unknown roles use the admin console. */
+export function dashboardHomeForRole(role?: string | null): string {
+  if (role === "doctor") return "/dashboard/doctor";
+  if (role === "patient") return "/dashboard/patient";
+  return "/dashboard/admin";
+}

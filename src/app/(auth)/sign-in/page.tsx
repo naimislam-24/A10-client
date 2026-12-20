@@ -14,7 +14,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
-import { authClient, signIn } from "@/lib/auth-client";
+import { signIn } from "@/lib/auth-client";
 import { CurrentYear } from "@/components/shared/CurrentYear";
 
 export default function SignInPage() {
@@ -41,13 +41,10 @@ export default function SignInPage() {
     setLoading(true);
 
     try {
-      const { error, data } = await signIn.email({
+      const { data, error } = await signIn.email({
         email: email.trim(),
         password,
-        // callbackURL: "/dashboard",
       });
-      console.log(data?.user);
-      const login = data?.user;
 
       if (error) {
         setMessageType("error");
@@ -55,19 +52,18 @@ export default function SignInPage() {
         return;
       }
 
-      if (login?.role === "patient") {
-        router.push("/dashboard/patient");
-      }
-      if (login?.role === "admin") {
-        router.push("/dashboard/admin");
-      }
-      if (login?.role === "doctor") {
-        router.push("/dashboard/doctor");
-      }
-      setMessageType("success");
-      setMessage("Login successful!");
+      const role = data?.user?.role;
+      const destination =
+        role === "admin"
+          ? "/dashboard/admin"
+          : role === "doctor"
+            ? "/dashboard/doctor"
+            : "/dashboard/patient";
 
-      // router.push("/dashboard");
+      setMessageType("success");
+      setMessage("Login successful! Redirecting to your dashboard…");
+
+      router.push(destination);
       router.refresh();
     } catch (error) {
       console.error("Login error:", error);
@@ -113,12 +109,6 @@ export default function SignInPage() {
   };
 
   const demoRoles = ["Patient", "Doctor", "Admin"];
-
-  const signIn = async () => {
-    const data = await authClient.signIn.social({
-      provider: "google",
-    });
-  };
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-50 via-white to-cyan-50 px-4 py-10">
@@ -298,11 +288,11 @@ export default function SignInPage() {
               </svg>
             )}
 
-            <button onClick={signIn}>
+            <span>
               {googleLoading
                 ? "Connecting to Google..."
                 : "Continue with Google"}
-            </button>
+            </span>
           </button>
 
           {/* Quick Demo Credentials */}

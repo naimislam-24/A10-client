@@ -29,3 +29,9 @@ export interface ISlotPagination {
   limit: number;
   totalPages: number;
 }
+
+/** Payload of `GET /api/slots/my-slots`. */
+export interface SlotListData {
+  slots: ISlot[];
+  pagination: ISlotPagination;
+}
