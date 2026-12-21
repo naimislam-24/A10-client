@@ -363,17 +363,19 @@ export default function DoctorAnalyticsPage() {
         </div>
       </div>
 
-      {/* Modal — keyed by slot so the form always starts from the right values */}
-      <ScheduleModal
-        key={editingSlot?._id ?? "new-slot"}
-        open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingSlot(null);
-        }}
-        onSuccess={fetchSlots}
-        editingSlot={editingSlot}
-      />
+      {/* Modal — mounted per open and keyed by slot so the form always starts fresh */}
+      {modalOpen && (
+        <ScheduleModal
+          key={editingSlot?._id ?? "new-slot"}
+          open={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingSlot(null);
+          }}
+          onSuccess={fetchSlots}
+          editingSlot={editingSlot}
+        />
+      )}
     </div>
   );
 }

@@ -179,19 +179,19 @@ export const dashboardNavigation: Record<UserRole, DashboardNavItem[]> = {
       description: "Next visit, health vitals, and care summary",
     },
     {
-      label: "My Appointments",
+      label: "My Appointments Page",
       href: "/dashboard/patient/appointments",
       icon: CalendarCheck,
       description: "Upcoming, pending, and completed appointments",
     },
     {
-      label: "Cancel Appointment",
+      label: "Payment History",
       href: "/dashboard/patient/cancel-appointment",
       icon: CalendarX2,
       description: "Review eligible appointments and cancellation status",
     },
     {
-      label: "Payment History",
+      label: "Cancel Appointment",
       href: "/dashboard/patient/payment-history",
       icon: CreditCard,
       description: "Invoices, payment status, and receipts",

@@ -65,9 +65,7 @@ const fetchJwt = async (email?: string): Promise<string | null> => {
   if (
     cachedToken &&
     cachedToken.expiresAt - TOKEN_REFRESH_MARGIN_MS > Date.now() &&
-    (!expectedEmail ||
-      !cachedToken.email ||
-      cachedToken.email === expectedEmail)
+    (!expectedEmail || cachedToken.email === expectedEmail)
   ) {
     return cachedToken.token;
   }

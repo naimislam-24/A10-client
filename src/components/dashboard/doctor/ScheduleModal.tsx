@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, CalendarDays, Clock } from "lucide-react";
+import { X, CalendarDays, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -52,7 +52,7 @@ export default function ScheduleModal({
   // right values: a blank form for "add", the slot's values for "edit".
   const [form, setForm] = useState<ISlotForm>(() => buildForm(editingSlot));
 
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const userEmail = session?.user?.email;
 
   if (!open) return null;
@@ -83,6 +83,11 @@ export default function ScheduleModal({
 
     if (!Number.isFinite(form.fee) || form.fee < 0) {
       toast.error("Invalid consultation fee");
+      return;
+    }
+
+    if (isPending) {
+      toast.error("Checking your session. Please try again in a moment.");
       return;
     }
 
@@ -255,14 +260,17 @@ export default function ScheduleModal({
 
             <button
               type="submit"
-              disabled={loading}
-              className="rounded-lg bg-[#07999A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#087F80] disabled:opacity-60"
+              disabled={loading || isPending}
+              className="flex items-center gap-2 rounded-lg bg-[#07999A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#087F80] disabled:cursor-not-allowed disabled:opacity-60"
             >
+              {loading && <Loader2 size={16} className="animate-spin" />}
               {loading
                 ? "Please wait..."
-                : editingSlot
-                  ? "Update Time Slot"
-                  : "Publish Time Slot"}
+                : isPending
+                  ? "Checking session..."
+                  : editingSlot
+                    ? "Update Time Slot"
+                    : "Publish Time Slot"}
             </button>
           </div>
         </form>
