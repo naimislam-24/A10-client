@@ -16,29 +16,59 @@ const AUTH_TOKEN_URL = "/api/auth/token";
 const TOKEN_EXPIRY_FALLBACK_MS = 5 * 60 * 1000;
 const TOKEN_REFRESH_MARGIN_MS = 30 * 1000;
 
-let cachedToken: { token: string; expiresAt: number } | null = null;
+interface TokenClaims {
+  exp?: number;
+  email?: string;
+}
 
-/** Reads the `exp` claim so we only refetch the JWT when it is about to expire. */
-const readTokenExpiry = (token: string): number => {
+let cachedToken: {
+  token: string;
+  expiresAt: number;
+  email: string | null;
+} | null = null;
+
+const normalizeEmail = (email?: string | null) =>
+  (email ?? "").trim().toLowerCase();
+
+const readTokenClaims = (token: string): TokenClaims => {
   try {
     const [, payload] = token.split(".");
     const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-    const { exp } = JSON.parse(atob(padded)) as { exp?: number };
 
-    if (exp) return exp * 1000;
+    return JSON.parse(atob(padded)) as TokenClaims;
   } catch {
-    // Malformed token: fall back to a short-lived cache.
+    // Malformed token: treat it as having no readable claims.
+    return {};
   }
+};
+
+/** Reads the `exp` claim so we only refetch the JWT when it is about to expire. */
+const readTokenExpiry = (token: string): number => {
+  const { exp } = readTokenClaims(token);
+
+  if (exp) return exp * 1000;
 
   return Date.now() + TOKEN_EXPIRY_FALLBACK_MS;
 };
 
-/** Fetches (and caches) the JWT for the signed-in Better Auth session. */
-const fetchJwt = async (): Promise<string | null> => {
+/**
+ * Fetches (and caches) the JWT for the signed-in Better Auth session. The
+ * cache is tied to the signed-in email so a token issued for a previous
+ * session is never reused after another account signs in.
+ */
+const fetchJwt = async (email?: string): Promise<string | null> => {
   if (typeof window === "undefined") return null;
 
-  if (cachedToken && cachedToken.expiresAt - TOKEN_REFRESH_MARGIN_MS > Date.now()) {
+  const expectedEmail = normalizeEmail(email);
+
+  if (
+    cachedToken &&
+    cachedToken.expiresAt - TOKEN_REFRESH_MARGIN_MS > Date.now() &&
+    (!expectedEmail ||
+      !cachedToken.email ||
+      cachedToken.email === expectedEmail)
+  ) {
     return cachedToken.token;
   }
 
@@ -49,7 +79,11 @@ const fetchJwt = async (): Promise<string | null> => {
     const data = (await res.json()) as { token?: string };
     if (!data.token) return null;
 
-    cachedToken = { token: data.token, expiresAt: readTokenExpiry(data.token) };
+    cachedToken = {
+      token: data.token,
+      expiresAt: readTokenExpiry(data.token),
+      email: normalizeEmail(readTokenClaims(data.token).email) || null,
+    };
 
     return cachedToken.token;
   } catch {
@@ -57,15 +91,42 @@ const fetchJwt = async (): Promise<string | null> => {
   }
 };
 
-const getHeaders = async () => {
+const getHeaders = async (email?: string) => {
   const token =
-    (await fetchJwt()) ??
+    (await fetchJwt(email)) ??
     (typeof window !== "undefined" ? localStorage.getItem("accessToken") : null);
 
   return {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     withCredentials: true,
   };
+};
+
+type RequestConfig = Awaited<ReturnType<typeof getHeaders>>;
+
+const isUnauthorizedError = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { response?: { status?: number } }).response?.status === 401;
+
+/**
+ * Runs a slot request with the session JWT attached. If the API rejects an
+ * expired token with 401, the cached token is dropped and the request is
+ * retried once with a freshly fetched JWT.
+ */
+const withAuth = async <T>(
+  email: string,
+  request: (config: RequestConfig) => Promise<{ data: T }>,
+): Promise<T> => {
+  try {
+    return (await request(await getHeaders(email))).data;
+  } catch (error) {
+    if (!isUnauthorizedError(error)) throw error;
+
+    cachedToken = null;
+
+    return (await request(await getHeaders(email))).data;
+  }
 };
 
 /**
@@ -81,54 +142,47 @@ export const slotService = {
     page: number,
     search: string,
     email: string,
-  ): Promise<ApiEnvelope<SlotListData>> => {
-    const res = await axios.get<ApiEnvelope<SlotListData>>(
-      `${API_URL}/api/slots/my-slots`,
-      {
-        ...(await getHeaders()),
-        params: { page, limit: 10, search, email },
-      },
-    );
-
-    return res.data;
-  },
+  ): Promise<ApiEnvelope<SlotListData>> =>
+    withAuth(email, (config) =>
+      axios.get<ApiEnvelope<SlotListData>>(
+        `${API_URL}/api/slots/my-slots`,
+        {
+          ...config,
+          params: { page, limit: 10, search, email },
+        },
+      ),
+    ),
 
   /** Opens a new bookable slot on the doctor's schedule. */
-  create: async (data: ISlotForm, email: string): Promise<ApiEnvelope<ISlot>> => {
-    const res = await axios.post<ApiEnvelope<ISlot>>(
-      `${API_URL}/api/slots`,
-      { ...data, email },
-      await getHeaders(),
-    );
-
-    return res.data;
-  },
+  create: async (data: ISlotForm, email: string): Promise<ApiEnvelope<ISlot>> =>
+    withAuth(email, (config) =>
+      axios.post<ApiEnvelope<ISlot>>(
+        `${API_URL}/api/slots`,
+        { ...data, email },
+        config,
+      ),
+    ),
 
   /** Applies new date/time/fee/mode values to an open slot. */
   update: async (
     id: string,
     data: ISlotForm,
     email: string,
-  ): Promise<ApiEnvelope<ISlot>> => {
-    const res = await axios.patch<ApiEnvelope<ISlot>>(
-      `${API_URL}/api/slots/${id}`,
-      { ...data, email },
-      await getHeaders(),
-    );
-
-    return res.data;
-  },
+  ): Promise<ApiEnvelope<ISlot>> =>
+    withAuth(email, (config) =>
+      axios.patch<ApiEnvelope<ISlot>>(
+        `${API_URL}/api/slots/${id}`,
+        { ...data, email },
+        config,
+      ),
+    ),
 
   /** Removes a slot that has not been booked yet. */
-  delete: async (id: string, email: string): Promise<ApiEnvelope<null>> => {
-    const res = await axios.delete<ApiEnvelope<null>>(
-      `${API_URL}/api/slots/${id}`,
-      {
-        ...(await getHeaders()),
+  delete: async (id: string, email: string): Promise<ApiEnvelope<null>> =>
+    withAuth(email, (config) =>
+      axios.delete<ApiEnvelope<null>>(`${API_URL}/api/slots/${id}`, {
+        ...config,
         params: { email },
-      },
-    );
-
-    return res.data;
-  },
+      }),
+    ),
 };

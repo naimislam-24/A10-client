@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, CalendarDays, Clock } from "lucide-react";
 import { toast } from "sonner";
 
+import { getApiErrorMessage } from "@/lib/api-error";
 import { slotService } from "@/services/slot.service";
 import { ISlot, ISlotForm } from "@/types/slot";
 import { useSession } from "@/lib/auth-client";
@@ -21,6 +22,24 @@ const getToday = () => {
   return localDate.toISOString().slice(0, 10);
 };
 
+/** Blank form for a new slot, or the current values when editing one. */
+const buildForm = (slot: ISlot | null): ISlotForm =>
+  slot
+    ? {
+        date: slot.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        fee: slot.fee,
+        mode: slot.mode,
+      }
+    : {
+        date: getToday(),
+        startTime: "10:00",
+        endTime: "10:30",
+        fee: 1500,
+        mode: "Online",
+      };
+
 export default function ScheduleModal({
   open,
   onClose,
@@ -29,39 +48,12 @@ export default function ScheduleModal({
 }: Props) {
   const [loading, setLoading] = useState(false);
 
-  const [form, setForm] = useState<ISlotForm>({
-    date: getToday(),
-    startTime: "10:00",
-    endTime: "10:30",
-    fee: 1500,
-    mode: "Online",
-  });
+  // The parent keys this modal by slot id, so mounting always starts from the
+  // right values: a blank form for "add", the slot's values for "edit".
+  const [form, setForm] = useState<ISlotForm>(() => buildForm(editingSlot));
 
   const { data: session } = useSession();
-  console.log(session?.user?.email);
   const userEmail = session?.user?.email;
-
-  useEffect(() => {
-    if (!open) return;
-
-    if (editingSlot) {
-      setForm({
-        date: editingSlot.date,
-        startTime: editingSlot.startTime,
-        endTime: editingSlot.endTime,
-        fee: editingSlot.fee,
-        mode: editingSlot.mode,
-      });
-    } else {
-      setForm({
-        date: getToday(),
-        startTime: "10:00",
-        endTime: "10:30",
-        fee: 1500,
-        mode: "Online",
-      });
-    }
-  }, [open, editingSlot]);
 
   if (!open) return null;
 
@@ -94,8 +86,8 @@ export default function ScheduleModal({
       return;
     }
 
-    if (!editingSlot && !userEmail) {
-      toast.error("You must be signed in to add a slot");
+    if (!userEmail) {
+      toast.error("You must be signed in to manage your schedule");
       return;
     }
 
@@ -103,7 +95,7 @@ export default function ScheduleModal({
       setLoading(true);
 
       if (editingSlot) {
-        await slotService.update(editingSlot._id, form);
+        await slotService.update(editingSlot._id, form, userEmail);
         toast.success("Schedule updated successfully");
       } else {
         await slotService.create(form, userEmail);
@@ -112,8 +104,8 @@ export default function ScheduleModal({
 
       onSuccess();
       onClose();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Something went wrong");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Something went wrong"));
     } finally {
       setLoading(false);
     }

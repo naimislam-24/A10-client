@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -63,8 +63,9 @@ export default function SignInPage() {
       setMessageType("success");
       setMessage("Login successful! Redirecting to your dashboard…");
 
+      // Navigating to the dashboard is enough to pick up the new session; a
+      // router.refresh() here can race with the push and cancel the redirect.
       router.push(destination);
-      router.refresh();
     } catch (error) {
       console.error("Login error:", error);
 
@@ -92,7 +93,6 @@ export default function SignInPage() {
       if (error) {
         setMessageType("error");
         setMessage(error.message || "Google login failed.");
-        setGoogleLoading(false);
       }
     } catch (error) {
       console.error("Google login error:", error);
@@ -103,7 +103,9 @@ export default function SignInPage() {
           ? error.message
           : "Google login failed. Please try again.",
       );
-
+    } finally {
+      // On success the browser is redirected to Google; resetting the spinner
+      // here also covers a redirect that never happens.
       setGoogleLoading(false);
     }
   };
@@ -153,7 +155,10 @@ export default function SignInPage() {
                   type="email"
                   placeholder="you@caresync.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setMessage("");
+                  }}
                   required
                   autoComplete="email"
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-800 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100"
@@ -190,7 +195,10 @@ export default function SignInPage() {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setMessage("");
+                  }}
                   required
                   autoComplete="current-password"
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-3 pl-10 pr-11 text-sm text-gray-800 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100"
@@ -210,6 +218,8 @@ export default function SignInPage() {
             {/* Message */}
             {message && (
               <div
+                role="alert"
+                aria-live="polite"
                 className={`flex items-start gap-2 rounded-lg p-3 text-sm ${
                   messageType === "success"
                     ? "bg-green-50 text-green-700"

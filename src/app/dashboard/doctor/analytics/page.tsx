@@ -11,11 +11,13 @@ import {
   ChevronRight,
   CalendarDays,
   Wallet,
+  Loader2,
 } from "lucide-react";
 
 import { toast } from "sonner";
 
 import ScheduleModal from "@/components/dashboard/doctor/ScheduleModal";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { slotService } from "@/services/slot.service";
 import { ISlot, ISlotPagination } from "@/types/slot";
 import { useSession } from "@/lib/auth-client";
@@ -35,33 +37,44 @@ export default function DoctorAnalyticsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSlot, setEditingSlot] = useState<ISlot | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { data: session } = useSession();
-  console.log(session?.user?.email);
+  const { data: session, isPending } = useSession();
   const userEmail = session?.user?.email;
 
   const fetchSlots = useCallback(async () => {
+    // The API identifies the doctor from the signed-in session — wait for it.
+    if (!userEmail) return;
+
     try {
       setLoading(true);
 
-      const response = await slotService.getAll(page, search);
+      const response = await slotService.getAll(page, search, userEmail);
 
       setSlots(response.data.slots);
       setPagination(response.data.pagination);
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to load schedule");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to load schedule"));
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, userEmail]);
 
   useEffect(() => {
+    // Still resolving the session: keep the table in its loading state.
+    if (isPending || !userEmail) return;
+
     const timer = setTimeout(() => {
       fetchSlots();
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [fetchSlots]);
+  }, [fetchSlots, isPending, userEmail]);
+
+  // The table only spins while a fetch is actually possible: while the session
+  // resolves, or once the signed-in email is known. Signed-out visitors fall
+  // through to the empty state instead of loading forever.
+  const showLoading = loading && (isPending || Boolean(userEmail));
 
   const handleAdd = () => {
     setEditingSlot(null);
@@ -79,6 +92,11 @@ export default function DoctorAnalyticsPage() {
       return;
     }
 
+    if (!userEmail) {
+      toast.error("You must be signed in to manage your schedule");
+      return;
+    }
+
     const confirmed = window.confirm(
       `Are you sure you want to delete the slot on ${slot.date}?`,
     );
@@ -86,11 +104,22 @@ export default function DoctorAnalyticsPage() {
     if (!confirmed) return;
 
     try {
-      await slotService.delete(slot._id);
+      setDeletingId(slot._id);
+
+      await slotService.delete(slot._id, userEmail);
       toast.success("Slot deleted successfully");
-      await fetchSlots();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to delete slot");
+
+      // Removing the only row on a later page would leave the table empty even
+      // though earlier pages still hold slots, so step back to the previous page.
+      if (page > 1 && slots.length === 1) {
+        setPage((prev) => prev - 1);
+      } else {
+        await fetchSlots();
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete slot"));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -201,7 +230,7 @@ export default function DoctorAnalyticsPage() {
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {loading ? (
+              {showLoading ? (
                 <tr>
                   <td
                     colSpan={6}
@@ -267,7 +296,9 @@ export default function DoctorAnalyticsPage() {
                     <td className="px-4 py-4">
                       <div className="flex items-center justify-center gap-2">
                         <button
-                          disabled={slot.status === "Booked"}
+                          disabled={
+                            slot.status === "Booked" || deletingId !== null
+                          }
                           onClick={() => handleEdit(slot)}
                           title="Edit slot"
                           className="rounded-md border border-gray-200 p-1.5 text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
@@ -276,12 +307,19 @@ export default function DoctorAnalyticsPage() {
                         </button>
 
                         <button
-                          disabled={slot.status === "Booked"}
+                          disabled={
+                            slot.status === "Booked" || deletingId !== null
+                          }
                           onClick={() => handleDelete(slot)}
                           title="Delete slot"
+                          aria-busy={deletingId === slot._id}
                           className="rounded-md border border-gray-200 p-1.5 text-rose-500 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-30"
                         >
-                          <Trash2 size={14} />
+                          {deletingId === slot._id ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
                         </button>
                       </div>
                     </td>
@@ -325,8 +363,9 @@ export default function DoctorAnalyticsPage() {
         </div>
       </div>
 
-      {/* Modal */}
+      {/* Modal — keyed by slot so the form always starts from the right values */}
       <ScheduleModal
+        key={editingSlot?._id ?? "new-slot"}
         open={modalOpen}
         onClose={() => {
           setModalOpen(false);
