@@ -1,15 +1,9 @@
-import { ChartColumn } from "lucide-react";
-import { ModulePlaceholder } from "@/components/dashboard/shared/ModulePlaceholder";
+import { redirect } from "next/navigation";
 
-export default function AdminAnalyticsPage() {
-  return (
-    <ModulePlaceholder
-      eyebrow="Admin Dashboard"
-      title="Global Overview Analytics"
-      description="Monitor total users, doctors, appointments, revenue, monthly trends, and popular medical departments from one executive view."
-      icon={ChartColumn}
-      emptyTitle="Analytics workspace ready for data"
-      emptyDescription="Detailed charts and platform KPIs will be connected in the dashboard module phase using the typed analytics service layer."
-    />
-  );
+/**
+ * Legacy route: global analytics now lives on the admin overview page.
+ * Kept so old links and bookmarks never 404.
+ */
+export default function AdminAnalyticsRedirect() {
+  redirect("/dashboard/admin");
 }
