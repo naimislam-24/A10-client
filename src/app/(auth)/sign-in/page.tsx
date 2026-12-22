@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -28,9 +28,27 @@ export default function SignInPage() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error">("error");
 
+  // Next keeps route trees mounted while hidden (e.g. during a transition or
+  // after signing out), so clear credentials and transient request state when
+  // this page is deactivated. Returning to the form then starts clean, never
+  // exposes a previously typed password, and never shows a stale busy state.
+  useEffect(
+    () => () => {
+      setEmail("");
+      setPassword("");
+      setShowPassword(false);
+      setLoading(false);
+      setGoogleLoading(false);
+      setMessage("");
+    },
+    [],
+  );
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setMessage("");
+
+    if (loading || googleLoading) return;
 
     if (!email.trim() || !password) {
       setMessageType("error");
@@ -39,6 +57,7 @@ export default function SignInPage() {
     }
 
     setLoading(true);
+    let redirecting = false;
 
     try {
       const { data, error } = await signIn.email({
@@ -52,7 +71,13 @@ export default function SignInPage() {
         return;
       }
 
-      const role = data?.user?.role;
+      if (!data?.user) {
+        setMessageType("error");
+        setMessage("We couldn't complete your login. Please try again.");
+        return;
+      }
+
+      const role = data.user.role;
       const destination =
         role === "admin"
           ? "/dashboard/admin"
@@ -63,9 +88,16 @@ export default function SignInPage() {
       setMessageType("success");
       setMessage("Login successful! Redirecting to your dashboard…");
 
-      // Navigating to the dashboard is enough to pick up the new session; a
-      // router.refresh() here can race with the push and cancel the redirect.
-      router.push(destination);
+      // Keep the form in its loading state until it unmounts; resetting here
+      // would let the visitor submit the login again while the redirect is
+      // still in flight.
+      redirecting = true;
+
+      // Replace the sign-in entry in history so pressing Back after logging in
+      // never returns to this half-submitted form. Navigating to the dashboard
+      // is enough to pick up the new session; a router.refresh() here can race
+      // with the navigation and cancel the redirect.
+      router.replace(destination);
     } catch (error) {
       console.error("Login error:", error);
 
@@ -76,16 +108,20 @@ export default function SignInPage() {
           : "Something went wrong. Please try again.",
       );
     } finally {
-      setLoading(false);
+      if (!redirecting) setLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
     setMessage("");
+
+    if (loading || googleLoading) return;
+
     setGoogleLoading(true);
+    let redirecting = false;
 
     try {
-      const { error } = await signIn.social({
+      const { data, error } = await signIn.social({
         provider: "google",
         callbackURL: "/dashboard",
       });
@@ -93,7 +129,18 @@ export default function SignInPage() {
       if (error) {
         setMessageType("error");
         setMessage(error.message || "Google login failed.");
+        return;
       }
+
+      if (!data?.url) {
+        setMessageType("error");
+        setMessage("Google login failed. Please try again.");
+        return;
+      }
+
+      // On success the Better Auth redirect plugin sends the browser to
+      // `data.url`, so keep the spinner until this page is replaced.
+      redirecting = Boolean(data.redirect);
     } catch (error) {
       console.error("Google login error:", error);
 
@@ -104,9 +151,7 @@ export default function SignInPage() {
           : "Google login failed. Please try again.",
       );
     } finally {
-      // On success the browser is redirected to Google; resetting the spinner
-      // here also covers a redirect that never happens.
-      setGoogleLoading(false);
+      if (!redirecting) setGoogleLoading(false);
     }
   };
 
@@ -134,7 +179,11 @@ export default function SignInPage() {
 
         {/* Login Form */}
         <div className="rounded-2xl bg-white p-5 shadow-lg shadow-teal-900/5 sm:p-7">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form
+            onSubmit={handleSubmit}
+            aria-busy={loading || googleLoading}
+            className="space-y-5"
+          >
             {/* Email */}
             <div>
               <label
@@ -159,6 +208,7 @@ export default function SignInPage() {
                     setEmail(e.target.value);
                     setMessage("");
                   }}
+                  disabled={loading || googleLoading}
                   required
                   autoComplete="email"
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-800 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100"
@@ -199,6 +249,7 @@ export default function SignInPage() {
                     setPassword(e.target.value);
                     setMessage("");
                   }}
+                  disabled={loading || googleLoading}
                   required
                   autoComplete="current-password"
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-3 pl-10 pr-11 text-sm text-gray-800 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100"
@@ -207,7 +258,8 @@ export default function SignInPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-teal-700"
+                  disabled={loading || googleLoading}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

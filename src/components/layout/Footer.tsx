@@ -20,8 +20,7 @@ const patientLinks = [
   { label: "AI Health Assistant", href: "/ai-assistant" },
   { label: "My Profile", href: "/profile" },
   { label: "My Appointments", href: "/dashboard/patient/appointments" },
-  { label: "Cancel Appointment", href: "/dashboard/patient/cancel-appointment" },
-  { label: "Payment History", href: "/dashboard/patient/payment-history" },
+  { label: "Payment History", href: "/dashboard/patient/payments" },
 ];
 
 const portalLinks = [

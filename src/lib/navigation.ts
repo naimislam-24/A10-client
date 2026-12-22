@@ -3,7 +3,6 @@ import {
   Building2,
   CalendarCheck,
   CalendarClock,
-  CalendarX2,
   ChartColumn,
   CreditCard,
   HeartHandshake,
@@ -109,7 +108,7 @@ export const roleMeta: Record<
     workspace: "Patient Portal",
     description:
       "Manage appointments, cancellations, and payment history in one place.",
-    dashboardPath: "/dashboard/patient/appointments",
+    dashboardPath: "/dashboard/patient",
     defaultUser: {
       name: "Sofia Bennett",
       email: "sofia.bennett@example.com",
@@ -176,25 +175,19 @@ export const dashboardNavigation: Record<UserRole, DashboardNavItem[]> = {
       label: "Overview",
       href: "/dashboard/patient",
       icon: LayoutDashboard,
-      description: "Next visit, health vitals, and care summary",
+      description: "Appointment stats and recent activity",
     },
     {
-      label: "My Appointments Page",
+      label: "My Appointments",
       href: "/dashboard/patient/appointments",
       icon: CalendarCheck,
-      description: "Upcoming, pending, and completed appointments",
+      description: "Upcoming, pending, and past visits",
     },
     {
       label: "Payment History",
-      href: "/dashboard/patient/cancel-appointment",
-      icon: CalendarX2,
-      description: "Review eligible appointments and cancellation status",
-    },
-    {
-      label: "Cancel Appointment",
-      href: "/dashboard/patient/payment-history",
+      href: "/dashboard/patient/payments",
       icon: CreditCard,
-      description: "Invoices, payment status, and receipts",
+      description: "Transactions, statuses, and receipts",
     },
   ],
 };
@@ -211,8 +204,7 @@ export const dashboardBreadcrumbLabels: Record<string, string> = {
   "/dashboard/doctor/patients": "My Patients Queue",
   "/dashboard/patient": "Patient",
   "/dashboard/patient/appointments": "My Appointments",
-  "/dashboard/patient/cancel-appointment": "Cancel Appointment",
-  "/dashboard/patient/payment-history": "Payment History",
+  "/dashboard/patient/payments": "Payment History",
 };
 
 export function getRoleFromPathname(pathname: string): UserRole | null {
