@@ -1,5 +1,6 @@
 import { HeartPulse } from "lucide-react";
 import Banner from "@/components/homepage/Banner";
+import Department from "@/components/homepage/Department";
 
 // const dashboards = [
 //   {
@@ -30,11 +31,12 @@ import Banner from "@/components/homepage/Banner";
 
 export default function Home() {
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] flex-1 flex-col items-center justify-center overflow-hidden bg-brand-soft px-4 py-16">
-      <div className="pointer-events-none absolute -top-32 left-1/2 -z-0 size-[480px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 -z-0 size-[360px] rounded-full bg-teal-500/10 blur-3xl" />
+    <>
+      <div className="relative flex min-h-[calc(100vh-4rem)] flex-1 flex-col items-center justify-center overflow-hidden bg-brand-soft px-4 py-16">
+        <div className="pointer-events-none absolute -top-32 left-1/2 -z-0 size-[480px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 right-0 -z-0 size-[360px] rounded-full bg-teal-500/10 blur-3xl" />
 
-      <Banner />
+        <Banner />
 
       <div className="relative z-10 w-full max-w-5xl text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -86,7 +88,10 @@ export default function Home() {
           <LayoutDashboard className="size-4" />
           Or jump straight into the workspace
         </Link> */}
+        </div>
       </div>
-    </div>
+
+      <Department />
+    </>
   );
 }
