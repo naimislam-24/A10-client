@@ -1,6 +1,6 @@
 import { HeartPulse } from "lucide-react";
 import Banner from "@/components/homepage/Banner";
-import Department from "@/components/homepage/Department";
+// import Department from "@/components/homepage/Department";
 
 // const dashboards = [
 //   {
@@ -38,21 +38,21 @@ export default function Home() {
 
         <Banner />
 
-      <div className="relative z-10 w-full max-w-5xl text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-          <HeartPulse className="size-3.5" />
-          CareSync Health Platform
-        </span>
-        <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl">
-          One platform,{" "}
-          <span className="text-gradient-brand">three care portals</span>
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Role-based workspaces for CareSync administrators, doctors, and
-          patients. Choose a portal below to explore.
-        </p>
+        <div className="relative z-10 w-full max-w-5xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <HeartPulse className="size-3.5" />
+            CareSync Health Platform
+          </span>
+          <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl">
+            One platform,{" "}
+            <span className="text-gradient-brand">three care portals</span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Role-based workspaces for CareSync administrators, doctors, and
+            patients. Choose a portal below to explore.
+          </p>
 
-        {/* <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
+          {/* <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
           {dashboards.map((dashboard) => {
             const Icon = dashboard.icon;
             return (
@@ -81,7 +81,7 @@ export default function Home() {
           })}
         </div> */}
 
-        {/* <Link
+          {/* <Link
           href="/dashboard"
           className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
@@ -91,7 +91,7 @@ export default function Home() {
         </div>
       </div>
 
-      <Department />
+      {/* <Department /> */}
     </>
   );
 }

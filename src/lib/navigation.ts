@@ -165,6 +165,12 @@ export const dashboardNavigation: Record<UserRole, DashboardNavItem[]> = {
       description: "Today's schedule and consultation snapshot",
     },
     {
+      label: "Booking Requests",
+      href: "/dashboard/doctor/bookings",
+      icon: CalendarCheck,
+      description: "Review patient bookings, symptoms, and payment statuses",
+    },
+    {
       label: "Manage Schedule & Slots",
       href: "/dashboard/doctor/analytics",
       icon: ChartColumn,
@@ -216,6 +222,7 @@ export const dashboardBreadcrumbLabels: Record<string, string> = {
   "/dashboard/admin/appointments": "Appointments",
   "/dashboard/admin/transactions": "Transaction Audit",
   "/dashboard/doctor": "Doctor",
+  "/dashboard/doctor/bookings": "Booking Requests",
   "/dashboard/doctor/analytics": "Analytics & Earnings",
   "/dashboard/doctor/schedule": "Manage Schedule & Slots",
   "/dashboard/doctor/patients": "My Patients Queue",

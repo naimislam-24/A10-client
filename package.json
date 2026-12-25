@@ -11,6 +11,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@better-auth/mongo-adapter": "^1.7.31",
+    "@hookform/resolvers": "^7.0.27",
     "@shadcn/react": "^0.3.1",
     "axios": "^1.22.0",
     "better-auth": "^1.7.31",
@@ -27,6 +28,7 @@
     "react": "19.3.1",
     "react-day-picker": "^10.0.3",
     "react-dom": "19.3.1",
+    "react-hook-form": "^7.94.0",
     "react-resizable-panels": "^4.27.5",
     "recharts": "^3.8.0",
     "shadcn": "^4.24.1",

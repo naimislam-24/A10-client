@@ -3,8 +3,10 @@ import axios from "axios";
 import { API_URL } from "@/lib/api-client";
 import type { ApiEnvelope } from "@/types/api";
 import type {
+  PublicDoctorDetailData,
   PublicDoctorListData,
   PublicDoctorParams,
+  PublicDoctorSlotsData,
 } from "@/types/doctor";
 
 /** Public doctor directory API (read-only, no authentication required). */
@@ -29,6 +31,28 @@ export const doctorService = {
     const { data } = await axios.get<ApiEnvelope<PublicDoctorListData>>(
       `${API_URL}/api/doctors/public`,
       { params: query },
+    );
+
+    return data;
+  },
+
+  /** Real public profile plus written patient reviews for one specialist. */
+  getPublicDoctor: async (
+    doctorId: string,
+  ): Promise<ApiEnvelope<PublicDoctorDetailData>> => {
+    const { data } = await axios.get<ApiEnvelope<PublicDoctorDetailData>>(
+      `${API_URL}/api/doctors/public/${encodeURIComponent(doctorId)}`,
+    );
+
+    return data;
+  },
+
+  /** Real bookable / booked consultation slots for one specialist. */
+  getDoctorSlots: async (
+    doctorId: string,
+  ): Promise<ApiEnvelope<PublicDoctorSlotsData>> => {
+    const { data } = await axios.get<ApiEnvelope<PublicDoctorSlotsData>>(
+      `${API_URL}/api/doctors/public/${encodeURIComponent(doctorId)}/slots`,
     );
 
     return data;

@@ -6,17 +6,27 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
+  BadgeCheck,
   Building2,
+  CalendarClock,
   MapPin,
   RefreshCw,
   Search,
   ShieldCheck,
+  Star,
   Stethoscope,
+  Video,
   X,
 } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncData } from "@/hooks/use-async-data";
+import { formatTaka } from "@/lib/booking-format";
+import {
+  formatAppointmentDateShort,
+  formatTimeRange,
+} from "@/lib/patient-format";
 import { cn } from "@/lib/utils";
 import { departmentService } from "@/services/department.service";
 import { doctorService } from "@/services/doctor.service";
@@ -428,56 +438,150 @@ function SpecialistDirectoryView({
 
 function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
   const specialty = doctor.department || doctor.specialty || "Specialist";
+  const title = doctor.specialtyTitle || doctor.department || doctor.specialty || "";
   const location = [doctor.clinic, doctor.city].filter(Boolean).join(", ");
+  const isVerified =
+    doctor.verificationStatus === "approved" ||
+    doctor.verifiedSpecialist === true ||
+    doctor.verified === true;
+  const modes = doctor.consultationModes ?? [];
+  const nextSlot = doctor.nextAvailableSlot ?? null;
+  const rating = typeof doctor.rating === "number" ? doctor.rating : null;
+  const reviewCount = doctor.reviewCount ?? 0;
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(16,37,40,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_14px_30px_-16px_rgba(8,89,92,0.25)]">
+    <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,37,40,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_14px_30px_-16px_rgba(8,89,92,0.25)] sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-          {getInitials(doctor.name)}
-        </span>
+        <Avatar className="size-14 shrink-0 ring-2 ring-primary/10">
+          {doctor.image ? (
+            <AvatarImage src={doctor.image} alt={doctor.name} />
+          ) : null}
+          <AvatarFallback className="bg-primary/10 text-base font-bold text-primary">
+            {getInitials(doctor.name)}
+          </AvatarFallback>
+        </Avatar>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-bold text-foreground">
+          <h3 className="min-w-0 break-words text-base font-bold text-foreground">
             {doctor.name}
           </h3>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {specialty}
+            {title || "Specialist"}
+          </p>
+
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/5 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+              {specialty}
+            </span>
+
+            {isVerified && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                <BadgeCheck aria-hidden="true" className="size-3.5" />
+                Verified
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+          <Star
+            aria-hidden="true"
+            className={cn(
+              "size-3.5",
+              rating !== null
+                ? "fill-amber-400 text-amber-400"
+                : "text-muted-foreground/40",
+            )}
+          />
+          {rating !== null ? rating.toFixed(1) : "No ratings yet"}
+          {reviewCount > 0 && (
+            <span className="font-normal text-muted-foreground">
+              ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+            </span>
+          )}
+        </span>
+
+        {location && (
+          <span className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
+            <MapPin
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-primary/70"
+            />
+            <span className="truncate">{location}</span>
+          </span>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {modes.length > 0 ? (
+          modes.map((mode) => {
+            const isOnline = String(mode).toLowerCase() === "online";
+            const Icon = isOnline ? Video : Building2;
+
+            return (
+              <span
+                key={mode}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset",
+                  isOnline
+                    ? "bg-primary/10 text-primary ring-primary/20"
+                    : "bg-muted text-foreground/80 ring-border",
+                )}
+              >
+                <Icon aria-hidden="true" className="size-3.5" />
+                {mode}
+              </span>
+            );
+          })
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            Consultation mode not listed yet
+          </span>
+        )}
+      </div>
+
+      <div className="mt-3 mb-5 flex items-start gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
+        <CalendarClock
+          aria-hidden="true"
+          className="mt-0.5 size-3.5 shrink-0 text-primary"
+        />
+        <span className="min-w-0 leading-relaxed">
+          {nextSlot ? (
+            <>
+              Next available:{" "}
+              <span className="font-semibold text-foreground">
+                {formatAppointmentDateShort(nextSlot.date)}
+              </span>
+              {nextSlot.startTime
+                ? ` · ${formatTimeRange(nextSlot.startTime, nextSlot.endTime)}`
+                : ""}
+              {nextSlot.mode ? ` · ${nextSlot.mode}` : ""}
+            </>
+          ) : (
+            "No upcoming availability right now"
+          )}
+        </span>
+      </div>
+
+      <div className="mt-auto flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            Consultation fee
+          </p>
+          <p className="mt-0.5 text-base font-bold text-primary">
+            {formatTaka(doctor.consultationFee, "Fee not listed")}
           </p>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/15 bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary">
-          <ShieldCheck aria-hidden="true" className="size-3" />
-          Verified
-        </span>
-      </div>
-
-      <div className="mt-5 flex-1 space-y-3 text-sm text-muted-foreground">
-        {location && (
-          <p className="flex items-start gap-2">
-            <MapPin
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-primary/70"
-            />
-            <span>{location}</span>
-          </p>
-        )}
-
-        {doctor.verifiedSpecialist && (
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-            <ShieldCheck aria-hidden="true" className="size-3.5" />
-            Verified Specialist
-          </p>
-        )}
-      </div>
-
-      <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
-        <span className="text-xs font-medium text-muted-foreground">
-          Consultation fee
-        </span>
-        <span className="text-sm font-bold text-primary">
-          {doctor.consultationFee ? `৳${doctor.consultationFee}` : "Contact clinic"}
-        </span>
+        <Link
+          href={`/doctors/${doctor.id}`}
+          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:w-auto"
+        >
+          View and Book
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
       </div>
     </article>
   );

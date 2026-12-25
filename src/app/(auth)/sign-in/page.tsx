@@ -17,6 +17,34 @@ import {
 import { signIn } from "@/lib/auth-client";
 import { CurrentYear } from "@/components/shared/CurrentYear";
 
+/**
+ * Only same-site relative paths are accepted so `?redirect=` can never send a
+ * visitor to a different origin or bounce back into an auth screen.
+ */
+function getSafeRedirectTarget(): string | null {
+  if (typeof window === "undefined") return null;
+
+  const raw = new URLSearchParams(window.location.search).get("redirect");
+
+  if (!raw) return null;
+
+  const target = raw.trim();
+
+  if (
+    !target.startsWith("/") ||
+    target.startsWith("//") ||
+    target.includes("\\")
+  ) {
+    return null;
+  }
+
+  if (/^\/(sign-in|sign-up|login|register)(\/|\?|$)/i.test(target)) {
+    return null;
+  }
+
+  return target;
+}
+
 export default function SignInPage() {
   const router = useRouter();
 
@@ -78,15 +106,17 @@ export default function SignInPage() {
       }
 
       const role = data.user.role;
-      const destination =
+      const defaultDestination =
         role === "admin"
           ? "/dashboard/admin"
           : role === "doctor"
             ? "/dashboard/doctor"
             : "/dashboard/patient";
+      const destination =
+        getSafeRedirectTarget() ?? defaultDestination;
 
       setMessageType("success");
-      setMessage("Login successful! Redirecting to your dashboard…");
+      setMessage("Login successful! Redirecting…");
 
       // Keep the form in its loading state until it unmounts; resetting here
       // would let the visitor submit the login again while the redirect is
@@ -123,7 +153,7 @@ export default function SignInPage() {
     try {
       const { data, error } = await signIn.social({
         provider: "google",
-        callbackURL: "/dashboard",
+        callbackURL: getSafeRedirectTarget() ?? "/dashboard",
       });
 
       if (error) {
