@@ -1,6 +1,6 @@
 import { HeartPulse } from "lucide-react";
 import Banner from "@/components/homepage/Banner";
-// import Department from "@/components/homepage/Department";
+import DepartmentSection from "@/components/homepage/DepartmentSection";
 
 // const dashboards = [
 //   {
@@ -91,7 +91,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* <Department /> */}
+      <DepartmentSection />
     </>
   );
 }
