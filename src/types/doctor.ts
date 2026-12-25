@@ -88,6 +88,20 @@ export interface PublicDoctorSlotsData {
   slots: PublicDoctorSlot[];
 }
 
+/** A top-rated verified doctor returned by `GET /api/featured-doctors`. */
+export interface FeaturedDoctor extends PublicDoctor {
+  /** Always populated: the endpoint only returns rated doctors. */
+  rating: number;
+  reviewCount: number;
+  hospitalAffiliation: string;
+  experienceYears: number | null;
+}
+
+/** Payload of `GET /api/featured-doctors`. */
+export interface FeaturedDoctorListData {
+  doctors: FeaturedDoctor[];
+}
+
 export interface PublicDoctorParams {
   department?: string;
   search?: string;

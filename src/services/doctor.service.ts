@@ -3,6 +3,7 @@ import axios from "axios";
 import { API_URL } from "@/lib/api-client";
 import type { ApiEnvelope } from "@/types/api";
 import type {
+  FeaturedDoctorListData,
   PublicDoctorDetailData,
   PublicDoctorListData,
   PublicDoctorParams,
@@ -53,6 +54,21 @@ export const doctorService = {
   ): Promise<ApiEnvelope<PublicDoctorSlotsData>> => {
     const { data } = await axios.get<ApiEnvelope<PublicDoctorSlotsData>>(
       `${API_URL}/api/doctors/public/${encodeURIComponent(doctorId)}/slots`,
+    );
+
+    return data;
+  },
+
+  /**
+   * Top-rated approved specialists for the homepage (max 6), sorted by
+   * average patient rating and then by review count. Doctors without
+   * ratings are excluded by the API.
+   */
+  getFeaturedDoctors: async (): Promise<
+    ApiEnvelope<FeaturedDoctorListData>
+  > => {
+    const { data } = await axios.get<ApiEnvelope<FeaturedDoctorListData>>(
+      `${API_URL}/api/featured-doctors`,
     );
 
     return data;
