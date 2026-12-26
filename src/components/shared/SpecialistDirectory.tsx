@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeCheck,
+  Briefcase,
   Building2,
   CalendarClock,
   MapPin,
@@ -19,7 +20,6 @@ import {
   X,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncData } from "@/hooks/use-async-data";
 import { formatTaka } from "@/lib/booking-format";
@@ -333,25 +333,7 @@ function SpecialistDirectoryView({
             aria-label="Loading specialists"
           >
             {["a", "b", "c", "d", "e", "f"].map((key) => (
-              <div
-                key={key}
-                className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(16,37,40,0.04)]"
-              >
-                <div className="flex items-start gap-3">
-                  <Skeleton className="size-12 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-5 w-36" />
-                    <Skeleton className="h-4 w-24" />
-                  </div>
-                </div>
-                <div className="mt-5 space-y-2">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-                <div className="mt-5 border-t border-border/70 pt-4">
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              </div>
+              <DoctorCardSkeleton key={key} />
             ))}
           </div>
         )}
@@ -436,151 +418,280 @@ function SpecialistDirectoryView({
   );
 }
 
+/** Loading placeholder that mirrors the vertical DoctorCard proportions. */
+function DoctorCardSkeleton() {
+  return (
+    <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,37,40,0.04)]">
+      <Skeleton className="h-64 w-full shrink-0 rounded-none" />
+
+      <div className="flex flex-1 flex-col p-5">
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="mt-2 h-4 w-1/2" />
+        <Skeleton className="mt-3.5 h-4 w-2/5" />
+        <div className="mt-3.5 space-y-2">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+        <div className="mt-4 flex gap-1.5">
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-16 rounded-full" />
+        </div>
+        <Skeleton className="mt-4 h-11 w-full rounded-xl" />
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 px-5 py-4">
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-5 w-16" />
+        </div>
+        <Skeleton className="h-11 w-28 rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
 function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
-  const specialty = doctor.department || doctor.specialty || "Specialist";
-  const title = doctor.specialtyTitle || doctor.department || doctor.specialty || "";
-  const location = [doctor.clinic, doctor.city].filter(Boolean).join(", ");
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const specialty = (
+    doctor.department ||
+    doctor.specialty ||
+    "Specialist"
+  ).trim();
+  const title = (
+    doctor.specialtyTitle ||
+    doctor.department ||
+    doctor.specialty ||
+    ""
+  ).trim();
+  const clinic = (doctor.clinic || doctor.hospitalAffiliation || "").trim();
+  const city = (doctor.city || "").trim();
+  const experienceYears =
+    typeof doctor.experienceYears === "number" &&
+    Number.isFinite(doctor.experienceYears)
+      ? doctor.experienceYears
+      : null;
   const isVerified =
     doctor.verificationStatus === "approved" ||
     doctor.verifiedSpecialist === true ||
     doctor.verified === true;
   const modes = doctor.consultationModes ?? [];
   const nextSlot = doctor.nextAvailableSlot ?? null;
-  const rating = typeof doctor.rating === "number" ? doctor.rating : null;
+  const rating =
+    typeof doctor.rating === "number" && Number.isFinite(doctor.rating)
+      ? doctor.rating
+      : null;
   const reviewCount = doctor.reviewCount ?? 0;
+  const hasImage = Boolean(doctor.image) && !imageFailed;
 
   return (
-    <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,37,40,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_14px_30px_-16px_rgba(8,89,92,0.25)] sm:p-6">
-      <div className="flex items-start gap-3">
-        <Avatar className="size-14 shrink-0 ring-2 ring-primary/10">
-          {doctor.image ? (
-            <AvatarImage src={doctor.image} alt={doctor.name} />
-          ) : null}
-          <AvatarFallback className="bg-primary/10 text-base font-bold text-primary">
-            {getInitials(doctor.name)}
-          </AvatarFallback>
-        </Avatar>
-
-        <div className="min-w-0 flex-1">
-          <h3 className="min-w-0 break-words text-base font-bold text-foreground">
-            {doctor.name}
-          </h3>
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {title || "Specialist"}
-          </p>
-
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/5 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-              {specialty}
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,37,40,0.04),0_10px_28px_-24px_rgba(8,89,92,0.35)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_18px_38px_-20px_rgba(8,89,92,0.32)]">
+      {/* Large profile photo with overlay badges */}
+      <div className="relative h-64 w-full shrink-0 overflow-hidden bg-secondary">
+        {hasImage ? (
+          // eslint-disable-next-line @next/next/no-img-element -- remote upload hosts are not configured for next/image
+          <img
+            src={doctor.image ?? ""}
+            alt={`${doctor.name} profile photo`}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImageFailed(true)}
+            className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div
+            role="img"
+            aria-label={`${doctor.name} profile photo placeholder`}
+            className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-secondary"
+          >
+            <span className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold tracking-wide text-primary ring-4 ring-primary/5">
+              {getInitials(doctor.name)}
             </span>
-
-            {isVerified && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                <BadgeCheck aria-hidden="true" className="size-3.5" />
-                Verified
-              </span>
-            )}
+            <span className="text-xs font-medium text-muted-foreground">
+              CareSync Specialist
+            </span>
           </div>
+        )}
+
+        {/* Specialization + Verified badges, pinned to the top-left of the photo */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1.5">
+          <span className="inline-flex max-w-full items-center overflow-hidden rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold leading-none text-[#0F766E] shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
+            <span className="truncate">{specialty}</span>
+          </span>
+
+          {isVerified && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-700/95 px-2.5 py-1 text-[11px] font-semibold leading-none text-white shadow-sm ring-1 ring-white/25 backdrop-blur-sm">
+              <BadgeCheck aria-hidden="true" className="size-3.5" />
+              Verified
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-          <Star
-            aria-hidden="true"
-            className={cn(
-              "size-3.5",
-              rating !== null
-                ? "fill-amber-400 text-amber-400"
-                : "text-muted-foreground/40",
-            )}
-          />
-          {rating !== null ? rating.toFixed(1) : "No ratings yet"}
-          {reviewCount > 0 && (
-            <span className="font-normal text-muted-foreground">
-              ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+      {/* Doctor information */}
+      <div className="flex flex-1 flex-col p-5">
+        <div className="min-w-0">
+          <h3
+            title={doctor.name}
+            className="line-clamp-2 break-words text-lg font-bold leading-snug tracking-tight text-foreground"
+          >
+            {doctor.name}
+          </h3>
+          <p
+            title={title || undefined}
+            className="mt-1 line-clamp-1 text-sm text-muted-foreground"
+          >
+            {title || "Specialist"}
+          </p>
+        </div>
+
+        {/* Rating, review count and experience */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+          {rating !== null ? (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+              <Star
+                aria-hidden="true"
+                className="size-4 fill-amber-400 text-amber-400"
+              />
+              {rating.toFixed(1)}
+              {reviewCount > 0 && (
+                <span className="font-normal text-muted-foreground">
+                  ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+                </span>
+              )}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <Star
+                aria-hidden="true"
+                className="size-4 text-muted-foreground/40"
+              />
+              No ratings yet
             </span>
           )}
-        </span>
 
-        {location && (
-          <span className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
-            <MapPin
-              aria-hidden="true"
-              className="size-3.5 shrink-0 text-primary/70"
-            />
-            <span className="truncate">{location}</span>
-          </span>
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        {modes.length > 0 ? (
-          modes.map((mode) => {
-            const isOnline = String(mode).toLowerCase() === "online";
-            const Icon = isOnline ? Video : Building2;
-
-            return (
-              <span
-                key={mode}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset",
-                  isOnline
-                    ? "bg-primary/10 text-primary ring-primary/20"
-                    : "bg-muted text-foreground/80 ring-border",
-                )}
-              >
-                <Icon aria-hidden="true" className="size-3.5" />
-                {mode}
-              </span>
-            );
-          })
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            Consultation mode not listed yet
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3 mb-5 flex items-start gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
-        <CalendarClock
-          aria-hidden="true"
-          className="mt-0.5 size-3.5 shrink-0 text-primary"
-        />
-        <span className="min-w-0 leading-relaxed">
-          {nextSlot ? (
-            <>
-              Next available:{" "}
-              <span className="font-semibold text-foreground">
-                {formatAppointmentDateShort(nextSlot.date)}
-              </span>
-              {nextSlot.startTime
-                ? ` · ${formatTimeRange(nextSlot.startTime, nextSlot.endTime)}`
-                : ""}
-              {nextSlot.mode ? ` · ${nextSlot.mode}` : ""}
-            </>
-          ) : (
-            "No upcoming availability right now"
+          {experienceYears !== null && (
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <Briefcase
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-primary"
+              />
+              {experienceYears}{" "}
+              {experienceYears === 1 ? "year" : "years"} experience
+            </span>
           )}
-        </span>
+        </div>
+
+        {/* Clinic / hospital and location */}
+        {(clinic || city) && (
+          <div className="mt-3.5 space-y-1.5 text-sm leading-5 text-muted-foreground">
+            {clinic && (
+              <p title={clinic} className="flex min-w-0 items-start gap-2">
+                <Building2
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                />
+                <span className="min-w-0 truncate">{clinic}</span>
+              </p>
+            )}
+
+            {city && (
+              <p title={city} className="flex min-w-0 items-start gap-2">
+                <MapPin
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                />
+                <span className="min-w-0 truncate">{city}</span>
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Consultation modes */}
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          {modes.length > 0 ? (
+            modes.map((mode) => {
+              const isOnline = String(mode).toLowerCase() === "online";
+              const Icon = isOnline ? Video : Building2;
+
+              return (
+                <span
+                  key={mode}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                    isOnline
+                      ? "bg-primary/10 text-primary ring-primary/20"
+                      : "bg-muted text-foreground/80 ring-border",
+                  )}
+                >
+                  <Icon aria-hidden="true" className="size-3.5" />
+                  {mode}
+                </span>
+              );
+            })
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              Consultation mode not listed yet
+            </span>
+          )}
+        </div>
+
+        {/* Next availability */}
+        <div className="mt-4 flex items-start gap-2 rounded-xl bg-primary/5 px-3 py-2.5 text-xs text-muted-foreground">
+          <CalendarClock
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-primary"
+          />
+          {nextSlot ? (
+            <div className="min-w-0 leading-relaxed">
+              <p>
+                Next available:{" "}
+                <span className="font-semibold text-foreground">
+                  {formatAppointmentDateShort(nextSlot.date)}
+                </span>
+              </p>
+              {(nextSlot.startTime || nextSlot.mode) && (
+                <p className="mt-0.5">
+                  {[
+                    nextSlot.startTime
+                      ? formatTimeRange(nextSlot.startTime, nextSlot.endTime)
+                      : "",
+                    nextSlot.mode ?? "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+            </div>
+          ) : (
+            <span className="min-w-0 leading-relaxed">
+              No upcoming availability right now
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="mt-auto flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      {/* Consultation fee + booking footer */}
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 px-5 py-4">
+        <div className="min-w-0">
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            Consultation fee
+            Consultation Fee
           </p>
-          <p className="mt-0.5 text-base font-bold text-primary">
+          <p className="mt-0.5 truncate text-lg font-bold leading-tight text-primary">
             {formatTaka(doctor.consultationFee, "Fee not listed")}
           </p>
         </div>
 
         <Link
           href={`/doctors/${doctor.id}`}
-          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:w-auto"
+          aria-label={`View details and book an appointment with ${doctor.name}`}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-all duration-200 hover:bg-primary/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
         >
-          View and Book
-          <ArrowRight aria-hidden="true" className="size-4" />
+          View &amp; Book
+          <ArrowRight
+            aria-hidden="true"
+            className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+          />
         </Link>
       </div>
     </article>
@@ -607,22 +718,7 @@ export function SpecialistDirectoryFallback() {
         </div>
         <div className={cn(DOCTOR_GRID_CLASS, "mt-10")}>
           {["a", "b", "c", "d", "e", "f"].map((key) => (
-            <div
-              key={key}
-              className="flex h-48 flex-col rounded-2xl border border-border bg-card p-6"
-            >
-              <div className="flex items-start gap-3">
-                <Skeleton className="size-12 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-5 w-36" />
-                  <Skeleton className="h-4 w-24" />
-                </div>
-              </div>
-              <div className="mt-5 space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            </div>
+            <DoctorCardSkeleton key={key} />
           ))}
         </div>
       </div>

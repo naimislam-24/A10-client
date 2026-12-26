@@ -24,6 +24,9 @@ export interface PublicDoctor {
   verifiedSpecialist: boolean;
   /** Present on the doctor profile endpoint. */
   verified?: boolean;
+  /** Optional listing fields, rendered by cards when the API includes them. */
+  hospitalAffiliation?: string;
+  experienceYears?: number | null;
   rating?: number | null;
   reviewCount?: number;
   /** Consultation modes offered in upcoming real slots. */
