@@ -6,12 +6,15 @@ interface CareSyncLogoProps {
   className?: string;
   href?: string | null;
   compact?: boolean;
+  /** Extra classes for the tagline, e.g. to control when it is shown. */
+  taglineClassName?: string;
 }
 
 export function CareSyncLogo({
   className,
   href = "/",
   compact = false,
+  taglineClassName,
 }: CareSyncLogoProps) {
   const content = (
     <span className="flex items-center gap-2.5">
@@ -23,7 +26,12 @@ export function CareSyncLogo({
           Care<span className="text-primary">Sync</span>
         </span>
         {!compact && (
-          <span className="mt-1 text-[10px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+          <span
+            className={cn(
+              "mt-1 text-[10px] font-medium tracking-[0.16em] text-muted-foreground uppercase",
+              taglineClassName,
+            )}
+          >
             Telehealth &amp; Specialist Care
           </span>
         )}

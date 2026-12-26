@@ -274,14 +274,35 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogIn, LogOut, Menu, UserRound } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarDays,
+  ChevronDown,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  ReceiptText,
+  ShieldCheck,
+  Stethoscope,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { CareSyncLogo } from "@/components/layout/CareSyncLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -291,7 +312,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-import { publicNavigation, roleMeta } from "@/lib/navigation";
+import {
+  dashboardHomeForRole,
+  publicNavigation,
+  roleMeta,
+} from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
 import { useSession, signOut } from "@/lib/auth-client";
@@ -300,6 +325,20 @@ interface NavbarProps {
   role?: UserRole | null;
   userName?: string;
 }
+
+interface ProfileMenuItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Dashboard roots are only active on an exact match, not on child routes. */
+  exact?: boolean;
+}
+
+const roleBadgeLabels: Record<UserRole, string> = {
+  admin: "Admin",
+  doctor: "Doctor",
+  patient: "Patient",
+};
 
 function isActiveRoute(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -313,6 +352,81 @@ function getInitials(name: string) {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+}
+
+function normalizeRole(value: unknown): UserRole | null {
+  if (typeof value !== "string") return null;
+  const candidate = value.toLowerCase() as UserRole;
+  return candidate in roleMeta ? candidate : null;
+}
+
+/**
+ * Menu entries for the signed-in role. Every href points at a route that
+ * already exists in the app; no new pages are introduced here.
+ */
+function getProfileMenuItems(role: UserRole | null): ProfileMenuItem[] {
+  const items: ProfileMenuItem[] = [
+    {
+      label: "Dashboard",
+      href: dashboardHomeForRole(role),
+      icon: LayoutDashboard,
+      exact: true,
+    },
+  ];
+
+  if (role === "patient") {
+    items.push({
+      label: "My Appointments",
+      href: "/dashboard/patient/appointments",
+      icon: CalendarDays,
+    });
+  }
+
+  if (role === "doctor") {
+    items.push({
+      label: "Booking Requests",
+      href: "/dashboard/doctor/bookings",
+      icon: CalendarDays,
+    });
+  }
+
+  if (role === "admin") {
+    items.push(
+      {
+        label: "Doctors",
+        href: "/dashboard/admin/doctors",
+        icon: Stethoscope,
+      },
+      {
+        label: "Verification",
+        href: "/dashboard/admin/verification",
+        icon: ShieldCheck,
+      },
+      {
+        label: "Users",
+        href: "/dashboard/admin/users",
+        icon: Users,
+      },
+      {
+        label: "Appointments",
+        href: "/dashboard/admin/appointments",
+        icon: CalendarCheck,
+      },
+      {
+        label: "Transactions",
+        href: "/dashboard/admin/transactions",
+        icon: ReceiptText,
+      },
+    );
+  }
+
+  items.push({
+    label: "Profile Settings",
+    href: "/profile",
+    icon: UserRound,
+  });
+
+  return items;
 }
 
 export function Navbar({ role = null, userName }: NavbarProps) {
@@ -329,13 +443,14 @@ export function Navbar({ role = null, userName }: NavbarProps) {
   const isLoggedIn = !!user;
 
   // Get user role
-  const userRole = (user?.role as UserRole | undefined) ?? role;
-
-  const profile = userRole ? roleMeta[userRole] : null;
+  const userRole = normalizeRole(user?.role) ?? role ?? null;
 
   // User information
   const displayName = user?.name || userName || "User";
-  const displayEmail = user?.email || "";
+  const displayImage = user?.image || undefined;
+  const initials = getInitials(displayName) || "CS";
+  const roleLabel = userRole ? roleBadgeLabels[userRole] : null;
+  const profileMenuItems = getProfileMenuItems(userRole);
 
   // Logout function
   const handleLogout = async () => {
@@ -358,8 +473,14 @@ export function Navbar({ role = null, userName }: NavbarProps) {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
-        <CareSyncLogo />
+        {/* Logo — the tagline steps aside on small screens and in the
+            lg–xl range so the nav links and profile trigger fit on one row. */}
+        <CareSyncLogo
+          className="shrink-0"
+          taglineClassName={
+            isLoggedIn ? "hidden sm:block lg:hidden xl:block" : undefined
+          }
+        />
 
         {/* Desktop Navigation */}
         <nav
@@ -391,80 +512,117 @@ export function Navbar({ role = null, userName }: NavbarProps) {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle className="hidden sm:inline-flex" />
 
-          {/* Desktop Auth */}
-          <div className="hidden items-center gap-2 lg:flex">
-            {isPending ? (
-              <div className="h-9 w-20 animate-pulse rounded-lg bg-muted" />
-            ) : isLoggedIn ? (
-              <>
-                {/* Dashboard */}
-                {profile && (
-                  <>
-                    <Badge
-                      variant="secondary"
-                      className="hidden xl:inline-flex"
-                    >
-                      {profile.label}
-                    </Badge>
+          {isPending ? (
+            <div
+              aria-hidden="true"
+              className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-muted sm:w-36"
+            />
+          ) : isLoggedIn ? (
+            /*
+             * Keyed by pathname so the menu always starts closed after a
+             * navigation, on top of Base UI closing it when an item is chosen.
+             */
+            <DropdownMenu key={pathname}>
+              <DropdownMenuTrigger
+                aria-label={`Open profile menu for ${displayName}`}
+                className={cn(
+                  "group flex h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full border border-transparent p-1 text-foreground transition-colors outline-none select-none sm:gap-2.5 sm:pr-2.5",
+                  "hover:bg-muted/70 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted/70",
+                )}
+              >
+                <Avatar className="size-9 shrink-0 ring-2 ring-primary/15 ring-offset-2 ring-offset-background">
+                  {displayImage && (
+                    <AvatarImage src={displayImage} alt={displayName} />
+                  )}
+                  <AvatarFallback className="bg-brand-gradient text-xs font-semibold text-primary-foreground">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
 
-                    <Link
-                      href={profile.dashboardPath}
-                      className={buttonVariants({ size: "sm" })}
-                    >
-                      <LayoutDashboard className="size-4" />
-                      Dashboard
-                    </Link>
-                  </>
+                <span className="hidden min-w-0 max-w-28 truncate text-[13px] font-semibold tracking-wide text-foreground uppercase sm:inline-block lg:hidden xl:inline-block 2xl:max-w-44">
+                  {displayName}
+                </span>
+
+                {roleLabel && (
+                  <Badge
+                    variant="secondary"
+                    className="hidden h-5 shrink-0 bg-primary/10 px-2 text-[10px] font-semibold tracking-wide text-primary uppercase sm:inline-flex lg:hidden xl:inline-flex"
+                  >
+                    {roleLabel}
+                  </Badge>
                 )}
 
-                {/* Profile */}
-                <Link
-                  href="/profile"
-                  aria-label="Open my profile"
-                  className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <Avatar size="sm">
-                    <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                      {getInitials(displayName) || "CS"}
-                    </AvatarFallback>
-                  </Avatar>
-                </Link>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[popup-open]:rotate-180"
+                />
+              </DropdownMenuTrigger>
 
-                {/* Logout */}
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleLogout}
-                  disabled={isLoggingOut}
-                >
-                  <LogOut className="size-4" />
-                  {isLoggingOut ? "Logging out..." : "Logout"}
-                </Button>
-              </>
-            ) : (
-              <>
-                {/* Sign In */}
-                <Link
-                  href="/sign-in"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
+              <DropdownMenuContent
+                align="end"
+                sideOffset={10}
+                aria-label="Profile menu"
+                className="w-64 max-w-[calc(100vw-1rem)] rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-xl shadow-foreground/10 ring-0 duration-200"
+              >
+                <DropdownMenuGroup className="space-y-0.5">
+                  {profileMenuItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = item.exact
+                      ? pathname === item.href
+                      : isActiveRoute(pathname, item.href);
+
+                    return (
+                      <DropdownMenuItem
+                        key={item.href}
+                        render={<Link href={item.href} />}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "cursor-pointer gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors [&_svg]:size-4",
+                          active
+                            ? "bg-primary/10 font-semibold text-primary focus:bg-primary/10 focus:text-primary [&_svg]:text-primary!"
+                            : "text-foreground/85 hover:bg-muted focus:bg-muted focus:text-foreground [&_svg]:text-muted-foreground",
+                        )}
+                      >
+                        <Icon aria-hidden="true" />
+                        <span className="truncate">{item.label}</span>
+                      </DropdownMenuItem>
+                    );
                   })}
-                >
-                  <LogIn className="size-4" />
-                  Sign In
-                </Link>
+                </DropdownMenuGroup>
 
-                {/* Register */}
-                <Link
-                  href="/register"
-                  className={buttonVariants({ size: "sm" })}
+                <DropdownMenuSeparator className="my-1.5 bg-border" />
+
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => void handleLogout()}
+                  disabled={isLoggingOut}
+                  className="cursor-pointer gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors hover:bg-destructive/10 focus:bg-destructive/10 [&_svg]:size-4"
                 >
-                  Get Started
-                </Link>
-              </>
-            )}
-          </div>
+                  <LogOut aria-hidden="true" />
+                  {isLoggingOut ? "Logging out..." : "Logout"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="hidden items-center gap-2 lg:flex">
+              {/* Sign In */}
+              <Link
+                href="/sign-in"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                })}
+              >
+                <LogIn className="size-4" />
+                Sign In
+              </Link>
+
+              {/* Register */}
+              <Link href="/register" className={buttonVariants({ size: "sm" })}>
+                Get Started
+              </Link>
+            </div>
+          )}
 
           {/* Mobile Menu */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -538,75 +696,12 @@ export function Navbar({ role = null, userName }: NavbarProps) {
                 </nav>
               </div>
 
-              {/* Mobile Auth Section */}
+              {/* Mobile Auth Section — signed-in users manage their account
+                  from the profile dropdown in the Navbar. */}
               <div className="space-y-3 border-t border-border/70 p-4">
                 {isPending ? (
                   <div className="h-12 animate-pulse rounded-xl bg-muted" />
-                ) : isLoggedIn ? (
-                  <>
-                    {/* User Information */}
-                    <div className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
-                      <Avatar>
-                        <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                          {getInitials(displayName) || "CS"}
-                        </AvatarFallback>
-                      </Avatar>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {displayName}
-                        </p>
-
-                        <p className="truncate text-xs text-muted-foreground">
-                          {displayEmail}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Dashboard */}
-                    {profile && (
-                      <Link
-                        href={profile.dashboardPath}
-                        onClick={() => setMobileOpen(false)}
-                        className={cn(
-                          buttonVariants({ size: "lg" }),
-                          "w-full justify-center",
-                        )}
-                      >
-                        <LayoutDashboard className="size-4" />
-                        Open {profile.workspace}
-                      </Link>
-                    )}
-
-                    {/* Profile */}
-                    <Link
-                      href="/profile"
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        buttonVariants({
-                          variant: "outline",
-                          size: "lg",
-                        }),
-                        "w-full justify-center",
-                      )}
-                    >
-                      <UserRound className="size-4" />
-                      My Profile
-                    </Link>
-
-                    {/* Logout */}
-                    <Button
-                      variant="destructive"
-                      size="lg"
-                      className="w-full"
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                    >
-                      <LogOut className="size-4" />
-                      {isLoggingOut ? "Logging out..." : "Logout"}
-                    </Button>
-                  </>
-                ) : (
+                ) : !isLoggedIn ? (
                   <>
                     {/* Sign In */}
                     <Link
@@ -637,7 +732,7 @@ export function Navbar({ role = null, userName }: NavbarProps) {
                       Create an account
                     </Link>
                   </>
-                )}
+                ) : null}
 
                 {/* Theme Toggle */}
                 <div className="flex items-center justify-between rounded-xl border border-border/70 px-3 py-2">
