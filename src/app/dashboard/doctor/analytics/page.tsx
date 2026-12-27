@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import {
   Plus,
@@ -21,6 +21,29 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { slotService } from "@/services/slot.service";
 import { ISlot, ISlotPagination } from "@/types/slot";
 import { useSession } from "@/lib/auth-client";
+
+// Deep link from the dashboard's "Add slot" action (`/analytics#add-slot`).
+// Subscribing to the hash keeps the open state derived from the URL without
+// setting state inside an effect.
+const subscribeToHashChange = (onStoreChange: () => void) => {
+  window.addEventListener("hashchange", onStoreChange);
+
+  return () => window.removeEventListener("hashchange", onStoreChange);
+};
+
+const getHashSnapshot = () => window.location.hash;
+const getServerHashSnapshot = () => "";
+
+const clearAddSlotHash = () => {
+  if (window.location.hash !== "#add-slot") return;
+
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${window.location.search}`,
+  );
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+};
 
 export default function DoctorAnalyticsPage() {
   const [slots, setSlots] = useState<ISlot[]>([]);
@@ -76,12 +99,23 @@ export default function DoctorAnalyticsPage() {
   // through to the empty state instead of loading forever.
   const showLoading = loading && (isPending || Boolean(userEmail));
 
+  const hash = useSyncExternalStore(
+    subscribeToHashChange,
+    getHashSnapshot,
+    getServerHashSnapshot,
+  );
+  const addSlotRequested = hash === "#add-slot";
+  const showModal = modalOpen || addSlotRequested;
+  const activeEditingSlot = modalOpen ? editingSlot : null;
+
   const handleAdd = () => {
+    clearAddSlotHash();
     setEditingSlot(null);
     setModalOpen(true);
   };
 
   const handleEdit = (slot: ISlot) => {
+    clearAddSlotHash();
     setEditingSlot(slot);
     setModalOpen(true);
   };
@@ -364,16 +398,17 @@ export default function DoctorAnalyticsPage() {
       </div>
 
       {/* Modal — mounted per open and keyed by slot so the form always starts fresh */}
-      {modalOpen && (
+      {showModal && (
         <ScheduleModal
-          key={editingSlot?._id ?? "new-slot"}
-          open={modalOpen}
+          key={activeEditingSlot?._id ?? "new-slot"}
+          open={showModal}
           onClose={() => {
+            clearAddSlotHash();
             setModalOpen(false);
             setEditingSlot(null);
           }}
           onSuccess={fetchSlots}
-          editingSlot={editingSlot}
+          editingSlot={activeEditingSlot}
         />
       )}
     </div>

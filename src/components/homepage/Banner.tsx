@@ -415,7 +415,7 @@ export default function Banner() {
               </div>
 
               <a
-                href="/register"
+                href="/sign-up"
                 className="shrink-0 rounded-lg bg-[#008d91] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#006f73]"
               >
                 Join Now

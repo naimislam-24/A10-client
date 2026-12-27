@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ChevronRight,
   Home,
   LifeBuoy,
   PanelLeft,
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CareSyncLogo } from "@/components/layout/CareSyncLogo";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +25,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useSession } from "@/lib/auth-client";
 import {
   dashboardBreadcrumbLabels,
   dashboardNavigation,
@@ -99,6 +102,92 @@ function SidebarLink({
   );
 }
 
+function getInitials(name: string) {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "CS"
+  );
+}
+
+function normalizeSidebarRole(value: unknown): UserRole | null {
+  const role = String(value ?? "").trim().toLowerCase();
+
+  return role === "admin" || role === "doctor" || role === "patient"
+    ? role
+    : null;
+}
+
+/**
+ * Signed-in user card shown at the top of every dashboard sidebar. Replaces
+ * the old static role/portal card and links every role to Profile Settings.
+ */
+function SidebarProfile({
+  role,
+  onNavigate,
+}: {
+  role?: UserRole | null;
+  onNavigate?: () => void;
+}) {
+  const { data: session, isPending } = useSession();
+  const user = session?.user;
+
+  if (isPending) {
+    return (
+      <div
+        aria-hidden="true"
+        className="flex items-center gap-3 rounded-xl border border-sidebar-border bg-sidebar-accent/50 p-3"
+      >
+        <span className="size-10 shrink-0 animate-pulse rounded-full bg-muted" />
+        <span className="min-w-0 flex-1 space-y-2">
+          <span className="block h-3.5 w-28 animate-pulse rounded bg-muted" />
+          <span className="block h-3 w-20 animate-pulse rounded bg-muted" />
+        </span>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  const activeRole = role ?? normalizeSidebarRole(user.role);
+  const roleLabel = activeRole ? roleMeta[activeRole].label : "Account";
+  const name = user.name || "CareSync User";
+  const image = user.image || undefined;
+
+  return (
+    <Link
+      href="/profile"
+      onClick={onNavigate}
+      aria-label={`View profile for ${name}`}
+      className="group flex items-center gap-3 rounded-xl border border-sidebar-border bg-sidebar-accent/60 p-3 transition-colors outline-none hover:border-primary/25 hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring/50"
+    >
+      <Avatar className="size-10 shrink-0 ring-2 ring-primary/15 ring-offset-2 ring-offset-sidebar">
+        {image && <AvatarImage src={image} alt={name} />}
+        <AvatarFallback className="bg-brand-gradient text-xs font-semibold text-primary-foreground">
+          {getInitials(name)}
+        </AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-sidebar-foreground">
+          {name}
+        </span>
+        <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+          <span className="truncate">{roleLabel}</span>
+          <span aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-0.5 text-primary">
+            <UserRound className="size-3" />
+            View Profile
+          </span>
+        </span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+    </Link>
+  );
+}
+
 export function SidebarContent({ role, onNavigate }: SidebarContentProps) {
   const pathname = usePathname();
   const activeRole = role ?? getRoleFromPathname(pathname);
@@ -110,11 +199,14 @@ export function SidebarContent({ role, onNavigate }: SidebarContentProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4">
-        {activeRole ? (
-          <RoleNavigation role={activeRole} pathname={pathname} onNavigate={onNavigate} />
-        ) : (
-          <PortalNavigation pathname={pathname} onNavigate={onNavigate} />
-        )}
+        <div className="space-y-5">
+          <SidebarProfile role={activeRole} onNavigate={onNavigate} />
+          {activeRole ? (
+            <RoleNavigation role={activeRole} pathname={pathname} onNavigate={onNavigate} />
+          ) : (
+            <PortalNavigation pathname={pathname} onNavigate={onNavigate} />
+          )}
+        </div>
       </div>
 
       <div className="space-y-1 border-t border-sidebar-border p-3">
@@ -147,30 +239,10 @@ function RoleNavigation({
   onNavigate?: () => void;
 }) {
   const meta = roleMeta[role];
-  const RoleIcon = roleIcons[role];
   const items = dashboardNavigation[role];
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
-        <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <RoleIcon className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-foreground">
-              {meta.workspace}
-            </p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {meta.label} access
-            </p>
-          </div>
-        </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-          {meta.description}
-        </p>
-      </div>
-
       <div>
         <div className="mb-2 flex items-center justify-between px-2">
           <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
@@ -217,15 +289,6 @@ function PortalNavigation({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
-        <p className="text-xs font-semibold text-foreground">
-          CareSync Workspace
-        </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          Choose a portal to preview role-specific navigation and tools.
-        </p>
-      </div>
-
       <nav aria-label="Portal navigation" className="space-y-1">
         {portals.map((role) => {
           const meta = roleMeta[role];

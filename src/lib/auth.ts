@@ -85,6 +85,14 @@ export const auth = betterAuth({
         input: true,
       },
 
+      // Short profile biography, edited from Profile Settings via PATCH /api/profile.
+      bio: {
+        type: "string",
+        required: false,
+        input: false,
+        defaultValue: "",
+      },
+
       department: {
         type: "string",
         required: false,

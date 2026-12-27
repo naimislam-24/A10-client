@@ -9,9 +9,43 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { weeklyEarnings } from "@/lib/dashboard-data";
 
-export default function EarningsChart() {
+export interface EarningsChartDatum {
+  day: string;
+  earnings: number;
+}
+
+interface EarningsChartProps {
+  data: EarningsChartDatum[];
+  /** ISO currency code; BDT is rendered with the taka symbol. */
+  currency?: string;
+}
+
+function formatAmount(value: number, currency: string, compact = false): string {
+  const amount = Number.isFinite(value) ? value : 0;
+  const code = String(currency || "BDT").toUpperCase();
+
+  if (compact && Math.abs(amount) >= 1000) {
+    const compactValue = new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(amount);
+
+    return code === "BDT" ? `৳${compactValue}` : `${code} ${compactValue}`;
+  }
+
+  const formatted = amount.toLocaleString("en-US", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+
+  return code === "BDT" ? `৳${formatted}` : `${code} ${formatted}`;
+}
+
+export default function EarningsChart({
+  data,
+  currency = "BDT",
+}: EarningsChartProps) {
   return (
     <div className="h-60 w-full">
       <ResponsiveContainer
@@ -20,8 +54,8 @@ export default function EarningsChart() {
         initialDimension={{ width: 360, height: 240 }}
       >
         <BarChart
-          data={weeklyEarnings}
-          margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+          data={data}
+          margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
           barCategoryGap="28%"
         >
           <CartesianGrid
@@ -41,13 +75,17 @@ export default function EarningsChart() {
           <YAxis
             tickLine={false}
             axisLine={false}
+            width={56}
             tick={{ fontSize: 12, fill: "currentColor" }}
             className="text-muted-foreground"
-            tickFormatter={(value: number) => `$${value}`}
+            tickFormatter={(value: number) => formatAmount(value, currency, true)}
           />
           <Tooltip
             cursor={{ fill: "currentColor", opacity: 0.06 }}
-            formatter={(value) => [`$${Number(value).toLocaleString()}`, "Earnings"]}
+            formatter={(value) => [
+              formatAmount(Number(value), currency),
+              "Earnings",
+            ]}
             contentStyle={{
               borderRadius: 10,
               border: "1px solid var(--border)",

@@ -367,6 +367,11 @@ function normalizeRole(value: unknown): UserRole | null {
 function getProfileMenuItems(role: UserRole | null): ProfileMenuItem[] {
   const items: ProfileMenuItem[] = [
     {
+      label: "My Profile",
+      href: "/profile",
+      icon: UserRound,
+    },
+    {
       label: "Dashboard",
       href: dashboardHomeForRole(role),
       icon: LayoutDashboard,
@@ -420,12 +425,6 @@ function getProfileMenuItems(role: UserRole | null): ProfileMenuItem[] {
     );
   }
 
-  items.push({
-    label: "Profile Settings",
-    href: "/profile",
-    icon: UserRound,
-  });
-
   return items;
 }
 
@@ -461,10 +460,11 @@ export function Navbar({ role = null, userName }: NavbarProps) {
 
       setMobileOpen(false);
 
-      router.replace("/sign-in");
+      // Signing out lands on the public homepage with the logged-out Navbar.
+      router.replace("/");
       router.refresh();
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error("Sign out failed:", error);
     } finally {
       setIsLoggingOut(false);
     }
@@ -599,7 +599,7 @@ export function Navbar({ role = null, userName }: NavbarProps) {
                   className="cursor-pointer gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors hover:bg-destructive/10 focus:bg-destructive/10 [&_svg]:size-4"
                 >
                   <LogOut aria-hidden="true" />
-                  {isLoggingOut ? "Logging out..." : "Logout"}
+                  {isLoggingOut ? "Signing out..." : "Sign Out"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -617,9 +617,9 @@ export function Navbar({ role = null, userName }: NavbarProps) {
                 Sign In
               </Link>
 
-              {/* Register */}
-              <Link href="/register" className={buttonVariants({ size: "sm" })}>
-                Get Started
+              {/* Sign Up */}
+              <Link href="/sign-up" className={buttonVariants({ size: "sm" })}>
+                Sign Up
               </Link>
             </div>
           )}
@@ -719,9 +719,9 @@ export function Navbar({ role = null, userName }: NavbarProps) {
                       Sign In
                     </Link>
 
-                    {/* Register */}
+                    {/* Sign Up */}
                     <Link
-                      href="/register"
+                      href="/sign-up"
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         buttonVariants({ size: "lg" }),
@@ -729,7 +729,7 @@ export function Navbar({ role = null, userName }: NavbarProps) {
                       )}
                     >
                       <UserRound className="size-4" />
-                      Create an account
+                      Sign Up
                     </Link>
                   </>
                 ) : null}

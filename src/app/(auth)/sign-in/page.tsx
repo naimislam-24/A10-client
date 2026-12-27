@@ -105,15 +105,10 @@ export default function SignInPage() {
         return;
       }
 
-      const role = data.user.role;
-      const defaultDestination =
-        role === "admin"
-          ? "/dashboard/admin"
-          : role === "doctor"
-            ? "/dashboard/doctor"
-            : "/dashboard/patient";
-      const destination =
-        getSafeRedirectTarget() ?? defaultDestination;
+      // Every role lands on the homepage after signing in. A safe same-site
+      // `?redirect=` target (for example from a protected dashboard page) is
+      // still honoured.
+      const destination = getSafeRedirectTarget() ?? "/";
 
       setMessageType("success");
       setMessage("Login successful! Redirecting…");
@@ -124,9 +119,9 @@ export default function SignInPage() {
       redirecting = true;
 
       // Replace the sign-in entry in history so pressing Back after logging in
-      // never returns to this half-submitted form. Navigating to the dashboard
-      // is enough to pick up the new session; a router.refresh() here can race
-      // with the navigation and cancel the redirect.
+      // never returns to this half-submitted form. Navigating home is enough
+      // to pick up the new session in the Navbar; a router.refresh() here can
+      // race with the navigation and cancel the redirect.
       router.replace(destination);
     } catch (error) {
       console.error("Login error:", error);
@@ -153,7 +148,7 @@ export default function SignInPage() {
     try {
       const { data, error } = await signIn.social({
         provider: "google",
-        callbackURL: getSafeRedirectTarget() ?? "/dashboard",
+        callbackURL: getSafeRedirectTarget() ?? "/",
       });
 
       if (error) {

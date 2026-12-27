@@ -16,6 +16,7 @@ import {
   HeartPulse,
 } from "lucide-react";
 import { signUp } from "@/lib/auth-client";
+import { uploadImageFile } from "@/lib/image-upload";
 import { CurrentYear } from "@/components/shared/CurrentYear";
 
 type UserRole = "patient" | "doctor";
@@ -99,65 +100,37 @@ export default function SignUpPage() {
     setMessage("");
   };
 
-  // Upload profile image to ImgBB
+  // Upload profile image via the server-side ImgBB proxy so the API key never
+  // reaches the browser.
   const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setMessageType("error");
-      setMessage("Please select a valid image.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setMessageType("error");
-      setMessage("Image size must be less than 5MB.");
-      return;
-    }
-
-    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-
-    if (!apiKey) {
-      setMessageType("error");
-      setMessage("ImgBB API key is not configured.");
-      return;
-    }
-
     setUploading(true);
     setMessage("");
 
     try {
-      const imageData = new FormData();
-      imageData.append("image", file);
-
-      const response = await fetch(
-        `https://api.imgbb.com/1/upload?key=${apiKey}`,
-        {
-          method: "POST",
-          body: imageData,
-        },
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error("Image upload failed.");
-      }
+      const imageUrl = await uploadImageFile(file);
 
       setForm((prev) => ({
         ...prev,
-        image: result.data.url,
+        image: imageUrl,
       }));
 
       setMessageType("success");
       setMessage("Profile image uploaded successfully.");
-    } catch {
+    } catch (error) {
       setMessageType("error");
-      setMessage("Image upload failed. Please try again.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Image upload failed. Please try again.",
+      );
     } finally {
       setUploading(false);
+      // Allow selecting the same file again after a failed upload.
+      e.target.value = "";
     }
   };
 
