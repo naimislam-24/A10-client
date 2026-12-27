@@ -91,10 +91,13 @@ export interface PublicDoctorSlotsData {
   slots: PublicDoctorSlot[];
 }
 
-/** A top-rated verified doctor returned by `GET /api/featured-doctors`. */
+/**
+ * An approved, verified doctor returned by `GET /api/featured-doctors`.
+ * Rated doctors come first; `rating` stays `null` when a doctor has no valid
+ * patient rating yet so the UI never shows invented data.
+ */
 export interface FeaturedDoctor extends PublicDoctor {
-  /** Always populated: the endpoint only returns rated doctors. */
-  rating: number;
+  rating: number | null;
   reviewCount: number;
   hospitalAffiliation: string;
   experienceYears: number | null;
@@ -105,8 +108,28 @@ export interface FeaturedDoctorListData {
   doctors: FeaturedDoctor[];
 }
 
+/** Payload of `GET /api/public/stats` — real aggregates for the banner. */
+export interface PublicPlatformStats {
+  verifiedDoctors: number;
+  departments: number;
+  totalAppointments: number;
+  completedConsultations: number;
+  averageRating: number | null;
+  reviewCount: number;
+  /** Average rating as a percentage of 5; `null` until the first review. */
+  satisfactionRate: number | null;
+  activeBookings: number;
+  doubleBookedSlots: number;
+  doubleBookedRate: number;
+}
+
+export interface PublicStatsData {
+  stats: PublicPlatformStats;
+}
+
 export interface PublicDoctorParams {
   department?: string;
   search?: string;
+  city?: string;
   verifiedOnly?: boolean;
 }

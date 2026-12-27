@@ -21,7 +21,9 @@ export function PagePlaceholder({
   className,
 }: PagePlaceholderProps) {
   return (
-    <section className={cn("relative overflow-hidden bg-brand-soft", className)}>
+    <section
+      className={cn("relative overflow-hidden bg-brand-soft", className)}
+    >
       <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-20 text-center sm:px-6 sm:py-28">
         <div className="mb-6 flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
           <Icon className="size-8" />

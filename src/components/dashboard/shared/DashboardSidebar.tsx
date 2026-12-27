@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   ChevronRight,
   Home,
-  LifeBuoy,
   PanelLeft,
   ShieldCheck,
   Stethoscope,
@@ -215,13 +214,6 @@ export function SidebarContent({ role, onNavigate }: SidebarContentProps) {
           active={false}
           icon={Home}
           label="Back to website"
-          onNavigate={onNavigate}
-        />
-        <SidebarLink
-          href="/contact"
-          active={false}
-          icon={LifeBuoy}
-          label="Help & support"
           onNavigate={onNavigate}
         />
       </div>

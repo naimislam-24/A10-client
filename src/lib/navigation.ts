@@ -5,10 +5,8 @@ import {
   CalendarClock,
   ChartColumn,
   CreditCard,
-  HeartHandshake,
   HeartPulse,
   LayoutDashboard,
-  Mail,
   ReceiptText,
   ShieldCheck,
   Stethoscope,
@@ -55,18 +53,6 @@ export const publicNavigation: PublicNavItem[] = [
     href: "/ai-assistant",
     icon: Bot,
     description: "Get guidance on symptoms and suitable specialties",
-  },
-  {
-    label: "About",
-    href: "/about",
-    icon: HeartHandshake,
-    description: "Learn how CareSync improves access to care",
-  },
-  {
-    label: "Contact",
-    href: "/contact",
-    icon: Mail,
-    description: "Reach the CareSync support team",
   },
 ];
 

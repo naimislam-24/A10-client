@@ -6,8 +6,8 @@ import { useAsyncData } from "@/hooks/use-async-data";
 import { doctorService } from "@/services/doctor.service";
 
 /**
- * Loads the homepage "Featured Medical Specialists" list (top-rated approved
- * doctors with at least one patient rating) from `GET /api/featured-doctors`.
+ * Loads the homepage "Featured Medical Specialists" list (approved, verified
+ * doctors, highest-rated first) from `GET /api/featured-doctors`.
  */
 export function useFeaturedDoctors() {
   const loadFeaturedDoctors = useCallback(

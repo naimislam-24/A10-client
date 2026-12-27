@@ -21,10 +21,10 @@ import type { FeaturedDoctor } from "@/types/doctor";
 export const FEATURED_DOCTOR_IMAGE_HEIGHT = "h-[152px]";
 
 const CARD_CLASS =
-  "group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(16,37,40,0.04),0_10px_26px_-22px_rgba(15,118,110,0.35)] transition-all duration-200 hover:-translate-y-1 hover:border-[#0F766E]/30 hover:shadow-[0_18px_38px_-18px_rgba(15,118,110,0.42)]";
+  "group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,37,40,0.04)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-[0_18px_38px_-16px_rgba(8,89,92,0.28)]";
 
 const FOOTER_CLASS =
-  "flex min-h-[72px] items-center justify-between gap-3 border-t border-[#E2E8F0] px-4 py-3";
+  "flex min-h-[72px] items-center justify-between gap-3 border-t border-border/70 px-4 py-3";
 
 interface FeaturedDoctorCardProps {
   doctor: FeaturedDoctor;
@@ -34,19 +34,28 @@ interface FeaturedDoctorCardProps {
  * Homepage featured-specialist card: a large full-width rectangular doctor
  * photo with overlay badges on top, the doctor's real details below, and a
  * consultation-fee footer with a link to the doctor details / booking page.
+ * Uses the same theme tokens as the homepage doctor and department cards so
+ * light and dark modes stay visually consistent.
  */
 export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
 
   const specialty = (doctor.department || doctor.specialty || "").trim();
-  const title = (
-    doctor.specialtyTitle ||
-    doctor.department ||
-    doctor.specialty ||
-    ""
-  ).trim();
   const clinic = (doctor.clinic || doctor.hospitalAffiliation || "").trim();
   const city = (doctor.city || "").trim();
+  const normalize = (value: string) => value.trim().toLowerCase();
+  // `specialtyTitle` sometimes repeats the department/city/clinic in older
+  // records; only show it as a separate subtitle when it adds real info.
+  const rawTitle = (doctor.specialtyTitle || "").trim();
+  const redundantTitles = [specialty, doctor.specialty, city, clinic]
+    .map((value) => normalize(value || ""))
+    .filter(Boolean);
+  const title = rawTitle && !redundantTitles.includes(normalize(rawTitle))
+    ? rawTitle
+    : "";
+  // A clinic whose name is identical to the city would just repeat the
+  // location line, so drop it in that case.
+  const showClinic = Boolean(clinic) && normalize(clinic) !== normalize(city);
   const experienceYears =
     typeof doctor.experienceYears === "number" &&
     Number.isFinite(doctor.experienceYears)
@@ -76,7 +85,7 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
       {/* Large full-width rectangular doctor image */}
       <div
         className={cn(
-          "relative w-full shrink-0 overflow-hidden bg-[#E2E8F0]",
+          "relative w-full shrink-0 overflow-hidden bg-secondary",
           FEATURED_DOCTOR_IMAGE_HEIGHT,
         )}
       >
@@ -94,13 +103,13 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
           <div
             role="img"
             aria-label={`${doctor.name} profile photo placeholder`}
-            className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#0F766E]/15 via-[#14B8A6]/10 to-[#0F766E]/5"
+            className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5"
           >
             <Stethoscope
               aria-hidden="true"
-              className="size-9 text-[#0F766E]/55"
+              className="size-9 text-primary/55"
             />
-            <span className="text-[11px] font-medium text-[#0F766E]/70">
+            <span className="text-[11px] font-medium text-primary/70">
               CareSync Specialist
             </span>
           </div>
@@ -108,14 +117,14 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
 
         {/* Overlay badges, pinned to the top-left inside the image area */}
         <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex max-w-[calc(100%-1.25rem)] flex-wrap items-center gap-1.5">
-          <span className="inline-flex max-w-full items-center overflow-hidden rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold leading-none text-[#0F766E] shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
+          <span className="inline-flex max-w-full items-center overflow-hidden rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-semibold leading-none text-primary shadow-sm ring-1 ring-border/60 backdrop-blur-sm">
             <span className="truncate">
               {specialty || "Medical Specialist"}
             </span>
           </span>
 
           {isVerified && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-1 text-[11px] font-semibold leading-none text-white shadow-sm ring-1 ring-white/20 backdrop-blur-sm">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/95 px-2.5 py-1 text-[11px] font-semibold leading-none text-success-foreground shadow-sm ring-1 ring-success-foreground/25 backdrop-blur-sm">
               <BadgeCheck aria-hidden="true" className="size-3.5" />
               Verified
             </span>
@@ -128,7 +137,7 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
         <div className="flex items-start justify-between gap-2">
           <h3
             title={doctor.name}
-            className="min-w-0 line-clamp-2 break-words text-base font-bold leading-snug text-[#1F2937]"
+            className="min-w-0 line-clamp-2 break-words text-base font-bold leading-snug text-foreground"
           >
             {doctor.name}
           </h3>
@@ -136,7 +145,7 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
           {rating !== null && (
             <span
               title={`${rating.toFixed(1)} average rating from ${reviewLabel}`}
-              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold leading-snug text-[#1F2937]"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold leading-snug text-foreground"
             >
               <Star
                 aria-hidden="true"
@@ -151,21 +160,18 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
         </div>
 
         {title && (
-          <p
-            title={title}
-            className="mt-1 truncate text-sm text-[#64748B]"
-          >
+          <p title={title} className="mt-1 truncate text-sm text-muted-foreground">
             {title}
           </p>
         )}
 
-        {(clinic || hasMeta) && (
-          <div className="mt-3.5 space-y-1.5 text-sm leading-5 text-[#64748B]">
-            {clinic && (
+        {(showClinic || hasMeta) && (
+          <div className="mt-3.5 space-y-1.5 text-sm leading-5 text-muted-foreground">
+            {showClinic && (
               <p className="flex min-w-0 items-start gap-2" title={clinic}>
                 <Building2
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-[#0F766E]"
+                  className="mt-0.5 size-4 shrink-0 text-primary"
                 />
                 <span className="min-w-0 truncate">{clinic}</span>
               </p>
@@ -177,14 +183,14 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
                   <>
                     <MapPin
                       aria-hidden="true"
-                      className="size-4 shrink-0 text-[#0F766E]"
+                      className="size-4 shrink-0 text-primary"
                     />
                     <span className="min-w-0 break-words">{city}</span>
                   </>
                 )}
 
                 {city && experienceYears !== null && (
-                  <span aria-hidden="true" className="text-[#CBD5E1]">
+                  <span aria-hidden="true" className="text-border">
                     •
                   </span>
                 )}
@@ -193,7 +199,7 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     <Briefcase
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 text-[#0F766E]"
+                      className="size-3.5 shrink-0 text-primary"
                     />
                     {experienceYears}{" "}
                     {experienceYears === 1 ? "yr" : "yrs"} exp
@@ -208,10 +214,10 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
       {/* Consultation fee footer */}
       <div className={FOOTER_CLASS}>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium tracking-wide text-[#64748B] uppercase">
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             Consultation Fee
           </p>
-          <p className="mt-0.5 truncate text-base font-bold leading-tight text-[#0F766E]">
+          <p className="mt-0.5 truncate text-base font-bold leading-tight text-primary">
             {formatTaka(doctor.consultationFee, "Not listed")}
           </p>
         </div>
@@ -219,7 +225,7 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
         <Link
           href={`/doctors/${encodeURIComponent(doctor.id)}`}
           aria-label={`View details and book an appointment with ${doctor.name}`}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-4 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#0B5F58] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#0F766E]/30 active:bg-[#0A544E]"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors duration-200 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 active:bg-primary/80"
         >
           View &amp; Book
           <ArrowRight
@@ -237,31 +243,31 @@ export function FeaturedDoctorCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(16,37,40,0.04),0_10px_26px_-22px_rgba(15,118,110,0.35)]"
+      className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,37,40,0.04)]"
     >
       <Skeleton
         className={cn(
-          "w-full shrink-0 rounded-none bg-[#E2E8F0]",
+          "w-full shrink-0 rounded-none bg-muted",
           FEATURED_DOCTOR_IMAGE_HEIGHT,
         )}
       />
 
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <Skeleton className="h-5 w-1/2 rounded-md bg-[#E2E8F0]" />
-          <Skeleton className="h-5 w-11 rounded-md bg-[#E2E8F0]" />
+          <Skeleton className="h-5 w-1/2 rounded-md bg-muted" />
+          <Skeleton className="h-5 w-11 rounded-md bg-muted" />
         </div>
-        <Skeleton className="mt-2 h-4 w-3/5 rounded-md bg-[#E2E8F0]" />
-        <Skeleton className="mt-5 h-4 w-11/12 rounded-md bg-[#E2E8F0]" />
-        <Skeleton className="mt-2.5 h-4 w-2/3 rounded-md bg-[#E2E8F0]" />
+        <Skeleton className="mt-2 h-4 w-3/5 rounded-md bg-muted" />
+        <Skeleton className="mt-5 h-4 w-11/12 rounded-md bg-muted" />
+        <Skeleton className="mt-2.5 h-4 w-2/3 rounded-md bg-muted" />
       </div>
 
       <div className={FOOTER_CLASS}>
         <div className="space-y-2">
-          <Skeleton className="h-3 w-24 rounded-md bg-[#E2E8F0]" />
-          <Skeleton className="h-5 w-16 rounded-md bg-[#E2E8F0]" />
+          <Skeleton className="h-3 w-24 rounded-md bg-muted" />
+          <Skeleton className="h-5 w-16 rounded-md bg-muted" />
         </div>
-        <Skeleton className="h-10 w-28 rounded-xl bg-[#E2E8F0]" />
+        <Skeleton className="h-10 w-28 rounded-xl bg-muted" />
       </div>
     </div>
   );

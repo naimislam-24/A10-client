@@ -8,6 +8,7 @@ import type {
   PublicDoctorListData,
   PublicDoctorParams,
   PublicDoctorSlotsData,
+  PublicStatsData,
 } from "@/types/doctor";
 
 /** Public doctor directory API (read-only, no authentication required). */
@@ -23,6 +24,10 @@ export const doctorService = {
 
     if (params.search?.trim()) {
       query.search = params.search.trim();
+    }
+
+    if (params.city?.trim()) {
+      query.city = params.city.trim();
     }
 
     if (params.verifiedOnly) {
@@ -60,15 +65,24 @@ export const doctorService = {
   },
 
   /**
-   * Top-rated approved specialists for the homepage (max 6), sorted by
-   * average patient rating and then by review count. Doctors without
-   * ratings are excluded by the API.
+   * Approved specialists for the homepage (max 6). Rated doctors come first,
+   * sorted by average patient rating and then by review count; unrated
+   * doctors follow alphabetically with `rating: null`.
    */
   getFeaturedDoctors: async (): Promise<
     ApiEnvelope<FeaturedDoctorListData>
   > => {
     const { data } = await axios.get<ApiEnvelope<FeaturedDoctorListData>>(
       `${API_URL}/api/featured-doctors`,
+    );
+
+    return data;
+  },
+
+  /** Real platform aggregates used by the homepage banner trust metrics. */
+  getPublicStats: async (): Promise<ApiEnvelope<PublicStatsData>> => {
+    const { data } = await axios.get<ApiEnvelope<PublicStatsData>>(
+      `${API_URL}/api/public/stats`,
     );
 
     return data;

@@ -12,8 +12,6 @@ const exploreLinks = [
   { label: "Home", href: "/" },
   { label: "Find Specialists", href: "/find-specialists" },
   { label: "Clinics & Departments", href: "/departments" },
-  { label: "About CareSync", href: "/about" },
-  { label: "Contact Us", href: "/contact" },
 ];
 
 const patientLinks = [
