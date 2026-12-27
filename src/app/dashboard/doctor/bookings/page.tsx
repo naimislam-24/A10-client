@@ -57,6 +57,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAsyncData } from "@/hooks/use-async-data";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useSession } from "@/lib/auth-client";
 import { formatBookingDateTime, formatTaka } from "@/lib/booking-format";
@@ -71,6 +72,15 @@ import { cn } from "@/lib/utils";
 import { bookingService } from "@/services/booking.service";
 import type { BookingRecord, DoctorBookingsData } from "@/types/booking";
 import type { UserRole } from "@/types";
+
+/** ISO timestamp → milliseconds, so two snapshots of a booking can be compared. */
+function timestampOf(value: string | null | undefined): number {
+  if (!value) return 0;
+
+  const time = Date.parse(value);
+
+  return Number.isNaN(time) ? 0 : time;
+}
 
 function CenteredLoading({ message }: { message: string }) {
   return (
@@ -196,10 +206,16 @@ function DoctorBookingsContent({
     [email],
   );
 
-  const { data, isLoading, error, reload } = useAsyncData<DoctorBookingsData>(
-    loadBookings,
-    "We couldn't load your booking requests right now.",
-  );
+  const { data, isLoading, isRefreshing, error, reload, refresh } =
+    useAsyncData<DoctorBookingsData>(
+      loadBookings,
+      "We couldn't load your booking requests right now.",
+    );
+
+  // A patient's Stripe payment is confirmed by the backend webhook, not by
+  // anything on this page. Resync from the backend on focus/visibility and
+  // while the page stays open so the same booking flips to Paid/Confirmed here.
+  useAutoRefresh(refresh, { intervalMs: 15000 });
 
   const bookings = data?.bookings ?? [];
   const stats = data?.stats ?? {
@@ -211,6 +227,20 @@ function DoctorBookingsContent({
     paid: 0,
     unpaid: 0,
   };
+
+  // The detail dialog always shows the freshest backend record: if an
+  // auto-refresh brought a newer version of the selected booking, prefer it
+  // over the snapshot fetched when the dialog was opened.
+  const selectedFromList = selectedBooking
+    ? (bookings.find((booking) => booking.id === selectedBooking.id) ?? null)
+    : null;
+  const activeBooking =
+    selectedBooking && selectedFromList
+      ? timestampOf(selectedFromList.updatedAt) >
+        timestampOf(selectedBooking.updatedAt)
+        ? selectedFromList
+        : selectedBooking
+      : (selectedBooking ?? selectedFromList);
 
   const openBookingDetails = async (booking: BookingRecord) => {
     setSelectedBooking(booking);
@@ -249,14 +279,18 @@ function DoctorBookingsContent({
             type="button"
             variant="outline"
             size="lg"
-            onClick={reload}
-            disabled={isLoading}
+            onClick={refresh}
+            disabled={isLoading || isRefreshing}
+            aria-busy={isRefreshing}
           >
             <RefreshCw
               aria-hidden="true"
-              className={cn("size-4", isLoading && "animate-spin")}
+              className={cn(
+                "size-4",
+                (isLoading || isRefreshing) && "animate-spin",
+              )}
             />
-            Refresh
+            {isRefreshing ? "Refreshing…" : "Refresh"}
           </Button>
         }
       />
@@ -446,12 +480,12 @@ function DoctorBookingsContent({
             </DialogDescription>
           </DialogHeader>
 
-          {selectedBooking && (
+          {activeBooking && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                    {getInitials(selectedBooking.patientName)}
+                    {getInitials(activeBooking.patientName)}
                   </span>
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -460,25 +494,25 @@ function DoctorBookingsContent({
                         className="size-3.5 shrink-0 text-primary"
                       />
                       <span className="break-words">
-                        {selectedBooking.patientName}
+                        {activeBooking.patientName}
                       </span>
                     </p>
                     <p className="mt-0.5 font-mono text-[11px] break-all text-muted-foreground">
-                      Booking ID: {selectedBooking.bookingId}
+                      Booking ID: {activeBooking.bookingId}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <BookingStatusBadge
-                    status={selectedBooking.bookingStatus}
+                    status={activeBooking.bookingStatus}
                   />
                   <BookingPaymentBadge
-                    status={selectedBooking.paymentStatus}
+                    status={activeBooking.paymentStatus}
                   />
                 </div>
               </div>
 
-              {detailLoadingId === selectedBooking.id && (
+              {detailLoadingId === activeBooking.id && (
                 <p
                   role="status"
                   className="flex items-center gap-2 rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
@@ -494,13 +528,13 @@ function DoctorBookingsContent({
               <div className="grid gap-x-4 gap-y-4 rounded-xl border border-border/70 bg-muted/20 p-4 sm:grid-cols-2">
                 <DetailField
                   label="Patient name"
-                  value={selectedBooking.patientName}
+                  value={activeBooking.patientName}
                 />
                 <DetailField
                   label="Patient ID"
                   value={
                     <span className="font-mono text-xs break-all">
-                      {selectedBooking.patientId || "—"}
+                      {activeBooking.patientId || "—"}
                     </span>
                   }
                 />
@@ -512,7 +546,7 @@ function DoctorBookingsContent({
                         aria-hidden="true"
                         className="mt-0.5 size-3.5 shrink-0 text-primary"
                       />
-                      {selectedBooking.patientEmail || "—"}
+                      {activeBooking.patientEmail || "—"}
                     </span>
                   }
                 />
@@ -524,7 +558,7 @@ function DoctorBookingsContent({
                         aria-hidden="true"
                         className="mt-0.5 size-3.5 shrink-0 text-primary"
                       />
-                      {selectedBooking.contactPhone || "—"}
+                      {activeBooking.contactPhone || "—"}
                     </span>
                   }
                 />
@@ -536,21 +570,21 @@ function DoctorBookingsContent({
                         aria-hidden="true"
                         className="mt-0.5 size-3.5 shrink-0 text-primary"
                       />
-                      {selectedBooking.doctorName}
+                      {activeBooking.doctorName}
                     </span>
                   }
                 />
                 <DetailField
                   label="Department / Clinic"
                   value={
-                    [selectedBooking.department, selectedBooking.clinicName]
+                    [activeBooking.department, activeBooking.clinicName]
                       .filter(Boolean)
                       .join(" · ") || "—"
                   }
                 />
                 <DetailField
                   label="Appointment date"
-                  value={formatAppointmentDate(selectedBooking.date)}
+                  value={formatAppointmentDate(activeBooking.date)}
                 />
                 <DetailField
                   label="Time"
@@ -561,8 +595,8 @@ function DoctorBookingsContent({
                         className="mt-0.5 size-3.5 shrink-0 text-primary"
                       />
                       {formatTimeRange(
-                        selectedBooking.startTime,
-                        selectedBooking.endTime,
+                        activeBooking.startTime,
+                        activeBooking.endTime,
                       )}
                     </span>
                   }
@@ -571,7 +605,7 @@ function DoctorBookingsContent({
                   label="Consultation mode"
                   value={
                     <span className="inline-flex items-start gap-1.5">
-                      {String(selectedBooking.mode).toLowerCase() === "online" ? (
+                      {String(activeBooking.mode).toLowerCase() === "online" ? (
                         <Video
                           aria-hidden="true"
                           className="mt-0.5 size-3.5 shrink-0 text-primary"
@@ -582,7 +616,7 @@ function DoctorBookingsContent({
                           className="mt-0.5 size-3.5 shrink-0 text-primary"
                         />
                       )}
-                      {selectedBooking.mode || "—"}
+                      {activeBooking.mode || "—"}
                     </span>
                   }
                 />
@@ -590,9 +624,9 @@ function DoctorBookingsContent({
                   label="Consultation fee"
                   value={
                     <span className="font-semibold text-primary">
-                      {formatTaka(selectedBooking.fee)}{" "}
+                      {formatTaka(activeBooking.fee)}{" "}
                       <span className="text-xs font-normal text-muted-foreground">
-                        ({selectedBooking.currency})
+                        ({activeBooking.currency})
                       </span>
                     </span>
                   }
@@ -601,7 +635,7 @@ function DoctorBookingsContent({
                   label="Booking status"
                   value={
                     <BookingStatusBadge
-                      status={selectedBooking.bookingStatus}
+                      status={activeBooking.bookingStatus}
                     />
                   }
                 />
@@ -609,17 +643,17 @@ function DoctorBookingsContent({
                   label="Payment status"
                   value={
                     <BookingPaymentBadge
-                      status={selectedBooking.paymentStatus}
+                      status={activeBooking.paymentStatus}
                     />
                   }
                 />
                 <DetailField
                   label="Requested on"
-                  value={formatBookingDateTime(selectedBooking.createdAt)}
+                  value={formatBookingDateTime(activeBooking.createdAt)}
                 />
                 <DetailField
                   label="Last updated"
-                  value={formatBookingDateTime(selectedBooking.updatedAt)}
+                  value={formatBookingDateTime(activeBooking.updatedAt)}
                 />
               </div>
 
@@ -633,7 +667,7 @@ function DoctorBookingsContent({
                     Primary Symptoms / Reason for Visit
                   </p>
                   <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-line text-foreground">
-                    {selectedBooking.primarySymptoms || "Not provided"}
+                    {activeBooking.primarySymptoms || "Not provided"}
                   </p>
                 </div>
                 <div className="min-w-0 rounded-xl border border-border/70 p-3.5">
@@ -645,7 +679,7 @@ function DoctorBookingsContent({
                     Relevant Medical History
                   </p>
                   <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-line text-foreground">
-                    {selectedBooking.medicalHistory || "None provided"}
+                    {activeBooking.medicalHistory || "None provided"}
                   </p>
                 </div>
               </div>

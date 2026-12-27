@@ -9,7 +9,11 @@ export const metadata = {
 };
 
 interface PaymentCancelPageProps {
-  searchParams: Promise<{ bookingId?: string; doctorId?: string }>;
+  searchParams: Promise<{
+    bookingId?: string;
+    doctorId?: string;
+    session_id?: string;
+  }>;
 }
 
 /**
@@ -21,7 +25,17 @@ interface PaymentCancelPageProps {
 export default async function PaymentCancelPage({
   searchParams,
 }: PaymentCancelPageProps) {
-  const { bookingId = "", doctorId = "" } = await searchParams;
+  const {
+    bookingId = "",
+    doctorId = "",
+    session_id = "",
+  } = await searchParams;
 
-  return <CancelPaymentView bookingId={bookingId} doctorId={doctorId} />;
+  return (
+    <CancelPaymentView
+      bookingId={bookingId}
+      doctorId={doctorId}
+      sessionId={session_id}
+    />
+  );
 }

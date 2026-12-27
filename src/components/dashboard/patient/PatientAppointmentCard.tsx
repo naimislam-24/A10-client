@@ -13,12 +13,15 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { BookingPaymentBadge } from "@/components/dashboard/shared/BookingStatusBadge";
 import { AppointmentStatusBadge } from "@/components/dashboard/shared/StatusBadges";
+import { PayNowButton } from "@/components/payment/PayNowButton";
 import {
   formatAppointmentDate,
   formatAppointmentDateShort,
   formatCurrency,
   formatTimeRange,
+  getAppointmentPaymentStatus,
   getInitials,
 } from "@/lib/patient-format";
 import { cn } from "@/lib/utils";
@@ -56,6 +59,8 @@ interface PatientAppointmentCardProps {
   onCancel?: (appointment: PatientAppointment) => void;
   isCancelling?: boolean;
   cancelDisabled?: boolean;
+  /** Disables Pay Now while another action on the list is in progress. */
+  payDisabled?: boolean;
   /** Condensed layout for the dashboard's recent appointments list. */
   compact?: boolean;
   className?: string;
@@ -66,11 +71,17 @@ export function PatientAppointmentCard({
   onCancel,
   isCancelling = false,
   cancelDisabled = false,
+  payDisabled = false,
   compact = false,
   className,
 }: PatientAppointmentCardProps) {
-  const canCancel =
-    appointment.status === "pending" && typeof onCancel === "function";
+  const paymentLabel = getAppointmentPaymentStatus(appointment.paymentStatus);
+  const isPaid = paymentLabel === "Paid";
+  const isPending = appointment.status === "pending";
+  const canCancel = isPending && typeof onCancel === "function";
+  // Pay Now is only offered for an unpaid booking that is still pending. Once
+  // the verified payment confirms it (or it is cancelled), the button is gone.
+  const canPay = isPending && paymentLabel === "Unpaid";
 
   const details = [
     {
@@ -126,10 +137,10 @@ export function PatientAppointmentCard({
               </p>
             </div>
           </div>
-          <AppointmentStatusBadge
-            status={appointment.status}
-            className="shrink-0"
-          />
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <AppointmentStatusBadge status={appointment.status} />
+            <BookingPaymentBadge status={paymentLabel} />
+          </div>
         </div>
 
         {compact ? (
@@ -181,34 +192,52 @@ export function PatientAppointmentCard({
               })}
             </div>
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3">
+            <div className="mt-auto flex flex-col gap-3 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <ConsultationModeBadge mode={appointment.mode} />
-                {appointment.status === "pending" ? (
+                {isPending ? (
                   <span className="text-xs text-muted-foreground">
-                    You can cancel while this visit is pending.
+                    {isPaid
+                      ? "Payment received. Your appointment is being confirmed."
+                      : "Complete payment to confirm, or cancel while pending."}
+                  </span>
+                ) : isPaid ? (
+                  <span className="text-xs text-muted-foreground">
+                    Payment received for this consultation.
                   </span>
                 ) : null}
               </div>
 
-              {canCancel ? (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => onCancel?.(appointment)}
-                  disabled={isCancelling || cancelDisabled}
-                  aria-busy={isCancelling}
-                  aria-label={`Cancel appointment with ${appointment.doctorName}`}
-                  className="h-8 px-3"
-                >
-                  {isCancelling ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Ban className="size-3.5" />
-                  )}
-                  {isCancelling ? "Cancelling…" : "Cancel appointment"}
-                </Button>
+              {canPay || canCancel ? (
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  {canPay ? (
+                    <PayNowButton
+                      bookingId={appointment.id}
+                      slotId={appointment.slotId}
+                      disabled={isCancelling || payDisabled}
+                      className="h-8 w-auto rounded-lg px-3 text-xs"
+                    />
+                  ) : null}
+                  {canCancel ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => onCancel?.(appointment)}
+                      disabled={isCancelling || cancelDisabled}
+                      aria-busy={isCancelling}
+                      aria-label={`Cancel appointment with ${appointment.doctorName}`}
+                      className="h-8 px-3"
+                    >
+                      {isCancelling ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Ban className="size-3.5" />
+                      )}
+                      {isCancelling ? "Cancelling…" : "Cancel Appointment"}
+                    </Button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </>

@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { API_URL } from "@/lib/api-client";
+import { resolveAppOrigin } from "@/lib/app-origin";
 import { stripe } from "@/lib/stripe";
 import { cn } from "@/lib/utils";
 import type { ApiEnvelope } from "@/types/api";
@@ -107,9 +108,7 @@ export default async function PaymentSuccessPage({
 }: PaymentSuccessPageProps) {
   const { session_id } = await searchParams;
   const headersList = await headers();
-  const origin =
-    headersList.get("origin") ??
-    `http://${headersList.get("host") ?? "localhost:3000"}`;
+  const origin = resolveAppOrigin(headersList);
 
   // ---- 1) Verify the payment with Stripe, server-side ------------------
   let checkoutSession: import("stripe").Stripe.Checkout.Session | null = null;

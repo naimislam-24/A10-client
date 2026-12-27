@@ -23,6 +23,7 @@ import { StatGridSkeleton } from "@/components/dashboard/shared/LoadingSkeletons
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncData } from "@/hooks/use-async-data";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { cn } from "@/lib/utils";
 import { patientService } from "@/services/patient.service";
 import type {
@@ -88,10 +89,15 @@ export default function PatientDashboardPage() {
     [patient.id, patient.email],
   );
 
-  const { data, isLoading, error, reload } = useAsyncData<PatientDashboardData>(
-    loadDashboard,
-    "We couldn't load your dashboard right now.",
-  );
+  const { data, isLoading, error, reload, refresh } =
+    useAsyncData<PatientDashboardData>(
+      loadDashboard,
+      "We couldn't load your dashboard right now.",
+    );
+
+  // Keep the recent appointments (payment + status) in sync with backend
+  // changes such as a Stripe webhook confirming a payment.
+  useAutoRefresh(refresh, { intervalMs: 15000 });
 
   const firstName = patient.name.trim().split(/\s+/)[0] || "there";
   const stats = data?.stats;

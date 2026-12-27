@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   CreditCard,
   ListFilter,
+  Loader2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAsyncData } from "@/hooks/use-async-data";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   computeAppointmentStats,
@@ -102,11 +104,16 @@ export default function PatientAppointmentsPage() {
     [patient.id, patient.email],
   );
 
-  const { data, isLoading, error, reload, setData } =
+  const { data, isLoading, isRefreshing, error, reload, refresh, setData } =
     useAsyncData<PatientAppointmentsData>(
       loadAppointments,
       "We couldn't load your appointments right now.",
     );
+
+  // Payments are confirmed by the Stripe webhook in the background, so resync
+  // from the backend on focus/visibility and while the page stays open. This
+  // also picks up the result right after returning from Stripe Checkout.
+  useAutoRefresh(refresh, { intervalMs: 15000 });
 
   const appointments = data?.appointments ?? [];
   // Recomputed from the list so counts stay in sync with optimistic updates.
@@ -231,32 +238,43 @@ export default function PatientAppointmentsPage() {
           onValueChange={(value) => setFilter(value as AppointmentFilter)}
           className="gap-0"
         >
-          <div className="-mx-1 overflow-x-auto px-1 pb-1">
-            <TabsList className="h-9 w-max" aria-label="Filter appointments by status">
-              {FILTERS.map((tab) => {
-                const active = filter === tab.value;
+          <div className="flex items-center justify-between gap-3">
+            <div className="-mx-1 min-w-0 overflow-x-auto px-1 pb-1">
+              <TabsList className="h-9 w-max" aria-label="Filter appointments by status">
+                {FILTERS.map((tab) => {
+                  const active = filter === tab.value;
 
-                return (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    className="gap-1.5 px-3"
-                  >
-                    {tab.label}
-                    <span
-                      className={cn(
-                        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
-                        active
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted-foreground/10 text-muted-foreground",
-                      )}
+                  return (
+                    <TabsTrigger
+                      key={tab.value}
+                      value={tab.value}
+                      className="gap-1.5 px-3"
                     >
-                      {counts[tab.value]}
-                    </span>
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+                      {tab.label}
+                      <span
+                        className={cn(
+                          "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
+                          active
+                            ? "bg-primary/10 text-primary"
+                            : "bg-muted-foreground/10 text-muted-foreground",
+                        )}
+                      >
+                        {counts[tab.value]}
+                      </span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </div>
+            {isRefreshing ? (
+              <span
+                role="status"
+                className="flex shrink-0 items-center gap-1.5 pb-1 text-xs text-muted-foreground"
+              >
+                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                Updating…
+              </span>
+            ) : null}
           </div>
 
           {FILTERS.map((tab) => {
@@ -299,6 +317,7 @@ export default function PatientAppointmentsPage() {
                         onCancel={handleRequestCancel}
                         isCancelling={cancellingId === appointment.id}
                         cancelDisabled={isCancelling}
+                        payDisabled={isCancelling}
                       />
                     ))}
                   </div>

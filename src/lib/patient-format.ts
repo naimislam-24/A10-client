@@ -185,6 +185,36 @@ export function isSuccessfulPayment(status: PaymentStatus | null | undefined) {
   return String(status || "").toLowerCase() === "success";
 }
 
+export type AppointmentPaymentDisplay = "Paid" | "Unpaid" | "Refunded";
+
+/**
+ * Maps the appointment API's payment value (`success` | `pending` | `failed` |
+ * `refunded` | `null`, or already-formatted labels) to the label shown on the
+ * appointment card. Anything that is not a confirmed payment is `Unpaid`, so a
+ * legacy record with no payment status still offers payment.
+ */
+export function getAppointmentPaymentStatus(
+  value: string | null | undefined,
+): AppointmentPaymentDisplay {
+  const raw = String(value ?? "").trim().toLowerCase();
+
+  if (
+    ["paid", "success", "successful", "completed", "complete", "captured"].includes(
+      raw,
+    )
+  ) {
+    return "Paid";
+  }
+
+  if (raw === "refunded" || raw === "refund") return "Refunded";
+
+  return "Unpaid";
+}
+
+export function isAppointmentPaid(value: string | null | undefined): boolean {
+  return getAppointmentPaymentStatus(value) === "Paid";
+}
+
 export function buildReceiptFilename(transactionId: string): string {
   const safeId = String(transactionId).replace(/[^a-zA-Z0-9_-]/g, "_");
 

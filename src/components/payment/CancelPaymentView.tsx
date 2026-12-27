@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { usePatientSession } from "@/components/dashboard/patient/PatientDashboardProvider";
 import {
   BookingPaymentBadge,
   BookingStatusBadge,
@@ -48,6 +47,7 @@ type ReleaseState = "releasing" | "released" | "blocked" | "error";
 interface CancelPaymentViewProps {
   bookingId: string;
   doctorId: string;
+  sessionId?: string;
 }
 
 interface ReleaseErrorPayload extends ApiErrorEnvelope {
@@ -63,8 +63,8 @@ interface ReleaseErrorPayload extends ApiErrorEnvelope {
 export function CancelPaymentView({
   bookingId,
   doctorId,
+  sessionId,
 }: CancelPaymentViewProps) {
-  const patient = usePatientSession();
   const [state, setState] = useState<ReleaseState>(
     bookingId ? "releasing" : "error",
   );
@@ -84,7 +84,7 @@ export function CancelPaymentView({
     startedRef.current = true;
 
     paymentService
-      .releasePayment(bookingId, patient.email)
+      .releasePayment(bookingId, sessionId || undefined)
       .then((response) => {
         setBooking(response.data.booking);
         setState("released");
@@ -130,7 +130,7 @@ export function CancelPaymentView({
           description: serverMessage,
         });
       });
-  }, [bookingId, patient.email]);
+  }, [bookingId, sessionId]);
 
   useEffect(() => {
     if (!bookingId) return;

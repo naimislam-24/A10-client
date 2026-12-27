@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 const BOOKING_STATUS_STYLES: Record<string, string> = {
   pending:
     "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-400",
-  confirmed: "bg-sky-500/10 text-sky-700 ring-sky-500/20 dark:text-sky-400",
+  confirmed:
+    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400",
   completed:
     "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400",
   cancelled: "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-400",

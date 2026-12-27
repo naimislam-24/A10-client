@@ -18,15 +18,19 @@ export interface CheckoutIntentData {
   amount: number;
   currency: string;
   paymentStatus: string;
+  /** Existing Checkout Session on the payment record, if a retry is underway. */
+  stripeSessionId?: string | null;
 }
 
-/** Payload of `POST /api/checkout_sessions` (Next.js route handler). */
+/** Payload of `POST /api/checkout-session` (Next.js route handler). */
 export interface CheckoutSessionData {
   url: string;
   sessionId: string;
   bookingId: string;
   amount: number;
   currency: string;
+  /** False when the session id could not be persisted (webhook still matches metadata). */
+  sessionAttached?: boolean;
 }
 
 /** Payload of `POST /api/payments/verify`. */
@@ -44,9 +48,13 @@ export interface PaymentVerifyData {
   booking: BookingRecord;
 }
 
-/** Payload of `POST /api/payments/release`. */
+/** Payload of `POST /api/payments/release` (Next.js route handler). */
 export interface ReleasePaymentData {
   released: boolean;
   slotReleased: boolean;
+  /** Cancelled attempt's Stripe Checkout Session, if one was stored. */
+  stripeSessionId?: string | null;
+  /** True when the abandoned Stripe Checkout Session was expired server-side. */
+  sessionExpired?: boolean;
   booking: BookingRecord;
 }

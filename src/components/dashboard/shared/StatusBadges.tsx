@@ -6,7 +6,7 @@ import type {
 
 const statusStyles: Record<AppointmentStatus, string> = {
   confirmed:
-    "bg-sky-500/10 text-sky-700 ring-sky-500/20 dark:text-sky-400",
+    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400",
   pending:
     "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-400",
   completed:

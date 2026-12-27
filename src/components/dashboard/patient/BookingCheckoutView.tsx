@@ -413,7 +413,11 @@ export function BookingCheckoutView({ bookingId }: { bookingId: string }) {
                 </div>
               ) : (
                 <>
-                  <PayNowButton bookingId={booking.id} disabled={!isPayable} />
+                  <PayNowButton
+                    bookingId={booking.id}
+                    slotId={booking.slotId}
+                    disabled={!isPayable}
+                  />
 
                   {!isPayable && (
                     <p className="text-xs leading-relaxed text-muted-foreground">

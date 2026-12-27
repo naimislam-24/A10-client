@@ -14,14 +14,15 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
-  CreditCard,
-  Loader2,
   Lock,
   RefreshCw,
   ShieldCheck,
+  Stethoscope,
   Video,
 } from "lucide-react";
 
+import { PayNowButton } from "@/components/payment/PayNowButton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,8 +32,10 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { formatTaka } from "@/lib/booking-format";
 import { useSession } from "@/lib/auth-client";
 import {
+  formatAppointmentDate,
   formatAppointmentDateShort,
   formatTimeRange,
+  getInitials,
 } from "@/lib/patient-format";
 import { cn } from "@/lib/utils";
 import { bookingService } from "@/services/booking.service";
@@ -141,9 +144,8 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
   const isPatient = role === "patient";
 
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
-  const [isSecuring, setIsSecuring] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const submittingRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const payButtonRef = useRef<HTMLButtonElement>(null);
 
   const redirectPath = `/doctors/${doctor.id}`;
   const signInHref = `/sign-in?redirect=${encodeURIComponent(redirectPath)}`;
@@ -199,21 +201,59 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
   });
 
   const bookingLockedForRole = Boolean(user) && !isPatient;
-  const isBusy = isSecuring || isRedirecting;
+  const isBusy = isSubmitting;
   const fieldsDisabled = isBusy || bookingLockedForRole;
   const displayFee = selectedSlot?.fee ?? doctor.consultationFee;
 
-  const completeBooking = async (
-    values: BookingFormValues,
-    slot: PublicDoctorSlot,
-  ) => {
-    if (!user) return;
+  /**
+   * Runs inside PayNowButton on click: validate the form, create the pending
+   * booking (which atomically reserves the slot in MongoDB), then hand the
+   * slot id back so the checkout API can price and open Stripe Checkout.
+   */
+  const prepareCheckout = async (): Promise<{
+    bookingId: string;
+    slotId: string;
+  } | null> => {
+    if (!user) {
+      toast.info("Sign in as a patient to book this consultation", {
+        description:
+          "You will return to this specialist right after signing in.",
+      });
+      router.push(signInHref);
+      return null;
+    }
+
+    if (!isPatient) {
+      toast.error("Only patient accounts can book consultations", {
+        description: "Switch to a patient account to reserve a consultation slot.",
+      });
+      return null;
+    }
+
+    if (!selectedSlot || isSlotDisabled(selectedSlot)) {
+      toast.error("Select an available slot", {
+        description:
+          "Choose an available date and time before continuing to payment.",
+      });
+      return null;
+    }
+
+    const valid = await trigger();
+
+    if (!valid) {
+      toast.error("Please check the form", {
+        description:
+          "Fix the highlighted fields before continuing to payment.",
+      });
+      return null;
+    }
 
     try {
+      const values = getValues();
       const response = await bookingService.createBooking(
         {
           doctorId: doctor.id,
-          slotId: slot.id,
+          slotId: selectedSlot.id,
           contactPhone: values.contactPhone.trim(),
           primarySymptoms: values.primarySymptoms.trim(),
           medicalHistory: values.medicalHistory.trim() || undefined,
@@ -221,15 +261,10 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
         user.email,
       );
 
-      const bookingId = response.data.bookingId;
-
-      toast.success("Consultation slot secured", {
-        description:
-          "Your booking request is Pending and Unpaid. Continue to the payment step to review it.",
-      });
-
-      setIsRedirecting(true);
-      router.push(`/dashboard/patient/payments/checkout/${bookingId}`);
+      return {
+        bookingId: response.data.bookingId,
+        slotId: selectedSlot.id,
+      };
     } catch (error) {
       const status = isAxiosError(error) ? error.response?.status : undefined;
 
@@ -240,9 +275,8 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
             "Your session has expired. Please sign in again.",
           ),
         });
-        setIsRedirecting(true);
         router.push(signInHref);
-        return;
+        return null;
       }
 
       if (status === 403 && bookingLockedForRole) {
@@ -252,10 +286,10 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
             "Sign in with a patient account to book this specialist.",
           ),
         });
-        return;
+        return null;
       }
 
-      toast.error("Couldn't complete booking", {
+      toast.error("Couldn't reserve this slot", {
         description: getApiErrorMessage(
           error,
           "Something went wrong while securing the slot. Please try again.",
@@ -266,59 +300,18 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
         setSelectedSlotId(null);
         reloadSlots();
       }
+
+      return null;
     }
   };
 
-  const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (isBusy || isSessionPending || submittingRef.current) return;
+    if (isBusy || isSessionPending || bookingLockedForRole) return;
 
-    if (!user) {
-      toast.info("Sign in as a patient to book this consultation", {
-        description:
-          "You will return to this specialist right after signing in.",
-      });
-      router.push(signInHref);
-      return;
-    }
-
-    if (!isPatient) {
-      toast.error("Only patient accounts can book consultations", {
-        description: "Switch to a patient account to reserve a consultation slot.",
-      });
-      return;
-    }
-
-    if (!selectedSlot || isSlotDisabled(selectedSlot)) {
-      toast.error("Select an available slot", {
-        description:
-          "Choose an available date and time before continuing to payment.",
-      });
-      return;
-    }
-
-    // Synchronous double-click guard: formState updates arrive on the next
-    // render, so a fast second submit needs the ref check above too.
-    submittingRef.current = true;
-    setIsSecuring(true);
-
-    try {
-      const valid = await trigger();
-
-      if (!valid) {
-        toast.error("Please check the form", {
-          description:
-            "Fix the highlighted fields before continuing to payment.",
-        });
-        return;
-      }
-
-      await completeBooking(getValues(), selectedSlot);
-    } finally {
-      submittingRef.current = false;
-      setIsSecuring(false);
-    }
+    // Pressing Enter in a field uses the same guarded Pay Now handler.
+    payButtonRef.current?.click();
   };
 
   return (
@@ -520,11 +513,95 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
           </p>
         )}
 
+        {selectedSlot && (
+          <div
+            aria-live="polite"
+            className="mb-4 rounded-2xl border border-[#14B8A6]/25 bg-[#F0FDFA] p-3.5 text-left"
+          >
+            <p className="text-[11px] font-bold tracking-wider text-[#0F766E] uppercase">
+              Payment Summary
+            </p>
+
+            <div className="mt-2.5 flex min-w-0 items-start gap-3">
+              <Avatar className="size-11 shrink-0 ring-2 ring-[#0F766E]/10">
+                {doctor.image ? (
+                  <AvatarImage src={doctor.image} alt={doctor.name} />
+                ) : null}
+                <AvatarFallback className="bg-[#0F766E]/10 text-xs font-semibold text-[#0F766E]">
+                  {getInitials(doctor.name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                  <Stethoscope
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-[#0F766E]"
+                  />
+                  <span className="break-words">{doctor.name}</span>
+                </p>
+                <p className="mt-0.5 text-xs break-words text-slate-600">
+                  {[
+                    ...new Set(
+                      [
+                        doctor.specialtyTitle || doctor.specialty,
+                        doctor.department,
+                      ].filter(Boolean),
+                    ),
+                  ].join(" · ") || "Specialist consultation"}
+                </p>
+              </div>
+            </div>
+
+            <dl className="mt-3 grid gap-2 border-t border-[#14B8A6]/20 pt-3 text-xs sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="font-medium text-slate-500">Selected date</dt>
+                <dd className="mt-0.5 font-semibold break-words text-slate-800">
+                  {formatAppointmentDate(selectedSlot.date)}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-medium text-slate-500">Time</dt>
+                <dd className="mt-0.5 font-semibold break-words text-slate-800">
+                  {formatTimeRange(
+                    selectedSlot.startTime,
+                    selectedSlot.endTime,
+                  )}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-medium text-slate-500">Mode</dt>
+                <dd className="mt-0.5 font-semibold break-words text-slate-800">
+                  {selectedSlot.mode}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-medium text-slate-500">
+                  Consultation fee
+                </dt>
+                <dd className="mt-0.5 font-semibold break-words text-slate-800">
+                  {formatTaka(displayFee, "Fee not listed")}{" "}
+                  <span className="font-normal text-slate-500">BDT</span>
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#14B8A6]/20 pt-3">
+              <span className="text-xs font-semibold text-slate-700">
+                Total payable
+              </span>
+              <span className="text-base font-bold text-[#0F766E]">
+                {formatTaka(displayFee, "Fee not listed")}{" "}
+                <span className="text-[11px] font-semibold text-slate-500">
+                  BDT
+                </span>
+              </span>
+            </div>
+          </div>
+        )}
+
         <form
           noValidate
-          onSubmit={(event) => {
-            void handleFormSubmit(event);
-          }}
+          onSubmit={handleFormSubmit}
           aria-busy={isBusy}
           className="space-y-4"
         >
@@ -629,40 +706,28 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={
-              isBusy ||
-              isSessionPending ||
-              bookingLockedForRole ||
-              fieldsDisabled
-            }
-            aria-busy={isBusy}
-            className="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-semibold text-white shadow-[0_12px_24px_-14px_rgba(15,118,110,0.8)] transition-colors hover:bg-[#0B5F58] focus-visible:ring-3 focus-visible:ring-[#0F766E]/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isBusy ? (
-              <>
-                <Loader2
-                  aria-hidden="true"
-                  className="size-4 animate-spin"
-                />
-                <span>Securing Slot &amp; Opening Checkout...</span>
-              </>
-            ) : (
-              <>
-                <CreditCard aria-hidden="true" className="size-4" />
-                <span>Payment</span>
-              </>
-            )}
-          </button>
+          <PayNowButton
+            ref={payButtonRef}
+            className="mt-1"
+            prepareCheckout={prepareCheckout}
+            onBusyChange={setIsSubmitting}
+            onCheckoutError={(booking) => {
+              // The slot is already reserved by this pending booking, so send
+              // the patient to its payment page to retry securely.
+              router.push(
+                `/dashboard/patient/payments/checkout/${booking.bookingId}`,
+              );
+            }}
+            disabled={isSessionPending || bookingLockedForRole || isSubmitting}
+          />
 
           <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-relaxed text-slate-500">
             <Lock
               aria-hidden="true"
               className="mt-0.5 size-3 shrink-0 text-[#0F766E]"
             />
-            Your slot is reserved first, then you&apos;ll review the booking on
-            the payment page. No card details are collected on CareSync.
+            Your slot is reserved while you pay on Stripe&apos;s secure hosted
+            checkout. No card details are collected or stored by CareSync.
           </p>
         </form>
       </div>
