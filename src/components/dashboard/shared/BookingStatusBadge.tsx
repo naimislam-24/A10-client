@@ -17,6 +17,10 @@ const PAYMENT_STATUS_STYLES: Record<string, string> = {
   pending:
     "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-400",
   failed: "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-400",
+  expired:
+    "bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300",
+  cancelled:
+    "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-400",
   refunded: "bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300",
 };
 

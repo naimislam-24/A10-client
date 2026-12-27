@@ -8,13 +8,14 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  CheckCircle2,
   Clock,
   CreditCard,
   FileText,
+  Lock,
   Mail,
   MapPin,
   Phone,
-  ShieldAlert,
   Stethoscope,
   UserRound,
   Video,
@@ -29,6 +30,7 @@ import {
 } from "@/components/dashboard/shared/BookingStatusBadge";
 import { ErrorState } from "@/components/dashboard/shared/ErrorState";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { PayNowButton } from "@/components/payment/PayNowButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -160,6 +162,9 @@ export function BookingCheckoutView({ bookingId }: { bookingId: string }) {
   const isOnline = String(booking.mode).toLowerCase() === "online";
   const ModeIcon = isOnline ? Video : Building2;
   const isUnpaid = booking.paymentStatus.toLowerCase() === "unpaid";
+  const isPaid = booking.paymentStatus.toLowerCase() === "paid";
+  const isPayable =
+    isUnpaid && String(booking.status).toLowerCase() === "pending";
   const doctorHref = booking.doctorId
     ? `/doctors/${booking.doctorId}`
     : "/find-specialists";
@@ -343,7 +348,7 @@ export function BookingCheckoutView({ bookingId }: { bookingId: string }) {
           </Card>
         </div>
 
-        {/* Payment placeholder */}
+        {/* Payment */}
         <div className="min-w-0">
           <Card className="rounded-2xl lg:sticky lg:top-24">
             <CardHeader>
@@ -354,16 +359,29 @@ export function BookingCheckoutView({ bookingId }: { bookingId: string }) {
                 Payment
               </CardTitle>
               <CardDescription>
-                Payment is not processed yet for this booking.
+                {isPaid
+                  ? "This booking is fully paid and confirmed."
+                  : "Pay securely with Stripe. Your slot stays reserved until the payment completes."}
               </CardDescription>
             </CardHeader>
 
             <CardContent className="space-y-4">
               <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
                 <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="text-muted-foreground">Amount due</span>
-                  <span className="text-xl font-bold text-foreground">
+                  <span className="text-muted-foreground">
+                    Consultation fee
+                  </span>
+                  <span className="font-medium text-foreground">
                     {formatTaka(booking.fee)}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">Total payable</span>
+                  <span className="text-xl font-bold text-foreground">
+                    {formatTaka(booking.fee)}{" "}
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      {booking.currency}
+                    </span>
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
@@ -376,40 +394,55 @@ export function BookingCheckoutView({ bookingId }: { bookingId: string }) {
                 </div>
               </div>
 
-              <div
-                role="status"
-                className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-800"
-              >
-                <ShieldAlert
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0"
-                />
-                <div className="min-w-0 space-y-1">
-                  <p className="font-semibold">
-                    Online payment gateway not connected yet
-                  </p>
-                  <p>
-                    Your slot is reserved and your booking is saved as{" "}
-                    <span className="font-semibold">
-                      {booking.bookingStatus}
-                    </span>{" "}
-                    with payment status{" "}
-                    <span className="font-semibold">
-                      {booking.paymentStatus}
-                    </span>
-                    .{" "}
-                    {isUnpaid
-                      ? "No payment has been collected and this page never marks a booking as paid."
-                      : "Only a verified payment callback can update the payment status."}
-                  </p>
+              {isPaid ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs leading-relaxed text-emerald-800"
+                >
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-semibold">Payment received</p>
+                    <p>
+                      Your consultation is confirmed. Track it anytime under
+                      My Appointments.
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <PayNowButton bookingId={booking.id} disabled={!isPayable} />
 
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Once a payment gateway is integrated, its server-verified
-                payment confirmation will update this booking. Card details
-                are never collected or stored by CareSync.
-              </p>
+                  {!isPayable && (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      This booking is {booking.bookingStatus.toLowerCase()} and
+                      can no longer be paid here. Open My Appointments to see
+                      its current state.
+                    </p>
+                  )}
+
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#14B8A6]/25 bg-[#F0FDFA] p-3.5 text-xs leading-relaxed text-[#0F766E]"
+                  >
+                    <Lock
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-semibold">Secure Stripe checkout</p>
+                      <p>
+                        You&apos;ll review and pay on Stripe&apos;s hosted
+                        page. CareSync never sees or stores your card details,
+                        and the appointment is only confirmed after Stripe
+                        verifies the payment.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="flex flex-col gap-2">
                 <Link
