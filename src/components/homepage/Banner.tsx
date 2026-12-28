@@ -124,7 +124,10 @@ export default function Banner() {
     isLoading: doctorsLoading,
     error: doctorsError,
     reload: reloadDoctors,
-  } = useAsyncData(loadDoctors, "Unable to load verified specialists right now.");
+  } = useAsyncData(
+    loadDoctors,
+    "Unable to load verified specialists right now.",
+  );
 
   const loadDepartments = useCallback(
     () => departmentService.getDepartments(),
@@ -152,9 +155,7 @@ export default function Banner() {
       const bRating = typeof b.rating === "number" ? b.rating : null;
 
       if (aRating !== null && bRating !== null) {
-        return (
-          bRating - aRating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
-        );
+        return bRating - aRating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
       }
 
       if (aRating !== null) return -1;
@@ -176,8 +177,7 @@ export default function Banner() {
       .filter((department) => department.verifiedDoctors > 0)
       .sort(
         (a, b) =>
-          b.verifiedDoctors - a.verifiedDoctors ||
-          a.name.localeCompare(b.name),
+          b.verifiedDoctors - a.verifiedDoctors || a.name.localeCompare(b.name),
       )
       .slice(0, 4);
   }, [departmentsData]);
@@ -278,9 +278,7 @@ export default function Banner() {
   const suggestionsSettled =
     Boolean(requestKey) && suggestionsState.key === requestKey;
   const suggestionsLoading = hasQuery && (isDebouncing || !suggestionsSettled);
-  const suggestionDoctors = suggestionsSettled
-    ? suggestionsState.doctors
-    : [];
+  const suggestionDoctors = suggestionsSettled ? suggestionsState.doctors : [];
   const suggestionsError = suggestionsSettled ? suggestionsState.error : null;
   const showDropdown = showSuggestions && hasQuery;
 
@@ -439,9 +437,7 @@ export default function Banner() {
           : statsPlaceholder,
       label: "Patient Satisfaction",
       hint:
-        stats && stats.satisfactionRate === null
-          ? "No reviews yet"
-          : undefined,
+        stats && stats.satisfactionRate === null ? "No reviews yet" : undefined,
       icon: Star,
     },
     {
@@ -497,12 +493,13 @@ export default function Banner() {
                 className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-[0_8px_24px_rgba(23,72,72,0.12)] sm:flex-row sm:items-center"
               >
                 <label className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2">
-                  <Search size={19} className="shrink-0 text-muted-foreground" />
+                  <Search
+                    size={19}
+                    className="shrink-0 text-muted-foreground"
+                  />
                   <input
                     value={search}
-                    onChange={(event) =>
-                      handleSearchChange(event.target.value)
-                    }
+                    onChange={(event) => handleSearchChange(event.target.value)}
                     onFocus={() => setShowSuggestions(true)}
                     onKeyDown={(event) => {
                       if (event.key === "Escape") setShowSuggestions(false);
@@ -528,7 +525,10 @@ export default function Banner() {
                 <div className="hidden h-8 w-px bg-border sm:block" />
 
                 <label className="flex items-center gap-2 px-2 py-2 sm:w-[145px]">
-                  <MapPin size={18} className="shrink-0 text-muted-foreground" />
+                  <MapPin
+                    size={18}
+                    className="shrink-0 text-muted-foreground"
+                  />
                   <input
                     value={city}
                     onChange={(event) => handleCityChange(event.target.value)}
@@ -682,7 +682,9 @@ export default function Banner() {
             {/* Popular searches — only real specialties/cities from the API */}
             {(popularSpecialties.length > 0 || popularCities.length > 0) && (
               <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-medium text-muted-foreground">Popular:</span>
+                <span className="font-medium text-muted-foreground">
+                  Popular:
+                </span>
 
                 {popularSpecialties.map((item) => (
                   <button
@@ -943,6 +945,7 @@ export default function Banner() {
                     </p>
                   ) : (
                     <button
+                      // href={"/ai-assistant"}
                       type="button"
                       onClick={() => setTriageStep(true)}
                       className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
@@ -962,10 +965,7 @@ export default function Banner() {
                         key={metric.label}
                         className="rounded-xl border border-border bg-muted/40 p-3"
                       >
-                        <metric.icon
-                          size={18}
-                          className="mb-1 text-primary"
-                        />
+                        <metric.icon size={18} className="mb-1 text-primary" />
 
                         <p className="text-xl font-bold text-primary">
                           {metric.value}
@@ -1077,9 +1077,7 @@ export default function Banner() {
                   <div className="mt-3 h-4 w-1/3 rounded bg-muted" />
                 </div>
               ))}
-              <span className="sr-only">
-                Searching verified specialists...
-              </span>
+              <span className="sr-only">Searching verified specialists...</span>
             </div>
           )}
 
@@ -1129,10 +1127,7 @@ export default function Banner() {
                   className="group block rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="mb-3 flex items-start justify-between gap-2">
-                    <DoctorAvatar
-                      doctor={item}
-                      className="h-12 w-12 text-sm"
-                    />
+                    <DoctorAvatar doctor={item} className="h-12 w-12 text-sm" />
                     {typeof item.rating === "number" && (
                       <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-amber-600 dark:text-amber-400">
                         <Star

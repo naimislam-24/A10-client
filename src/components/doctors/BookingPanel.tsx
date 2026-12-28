@@ -147,8 +147,9 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const payButtonRef = useRef<HTMLButtonElement>(null);
 
-  const redirectPath = `/doctors/${doctor.id}`;
-  const signInHref = `/sign-in?redirect=${encodeURIComponent(redirectPath)}`;
+  // Signing in always lands on the homepage, so the Sign In link carries no
+  // post-login destination into a protected workspace.
+  const signInHref = "/sign-in";
 
   const loadSlots = useCallback(
     () => doctorService.getDoctorSlots(doctor.id).then((response) => response.data),
@@ -217,7 +218,7 @@ export function BookingPanel({ doctor }: BookingPanelProps) {
     if (!user) {
       toast.info("Sign in as a patient to book this consultation", {
         description:
-          "You will return to this specialist right after signing in.",
+          "You'll land on the homepage after signing in. Come back to this specialist to continue.",
       });
       router.push(signInHref);
       return null;

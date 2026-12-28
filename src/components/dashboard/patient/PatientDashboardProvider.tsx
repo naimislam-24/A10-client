@@ -102,14 +102,9 @@ export default function PatientDashboardProvider({
 
   useEffect(() => {
     if (!isPending && !user) {
-      // Preserve the workspace route (e.g. a payment checkout page) so the
-      // patient returns there right after signing in.
-      const intended =
-        window.location.pathname +
-        window.location.search +
-        window.location.hash;
-
-      router.replace(`/sign-in?redirect=${encodeURIComponent(intended)}`);
+      // Unauthenticated visitors go to Sign In; after signing in every role
+      // lands on the homepage, never back inside this protected workspace.
+      router.replace("/sign-in");
     }
   }, [isPending, user, router]);
 

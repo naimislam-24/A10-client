@@ -773,9 +773,7 @@ export default function DoctorDashboardPage() {
 
   useEffect(() => {
     if (!isPending && !user) {
-      const intended = "/dashboard/doctor";
-
-      router.replace(`/sign-in?redirect=${encodeURIComponent(intended)}`);
+      router.replace("/sign-in");
     }
   }, [isPending, user, router]);
 

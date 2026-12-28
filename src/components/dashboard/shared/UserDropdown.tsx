@@ -85,7 +85,7 @@ export function UserDropdown({
   const handleSignOut = async () => {
     try {
       await signOut();
-      router.replace("/");
+      router.replace("/sign-in");
       router.refresh();
     } catch (error) {
       console.error("Sign out failed:", error);

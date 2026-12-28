@@ -17,34 +17,6 @@ import {
 import { signIn } from "@/lib/auth-client";
 import { CurrentYear } from "@/components/shared/CurrentYear";
 
-/**
- * Only same-site relative paths are accepted so `?redirect=` can never send a
- * visitor to a different origin or bounce back into an auth screen.
- */
-function getSafeRedirectTarget(): string | null {
-  if (typeof window === "undefined") return null;
-
-  const raw = new URLSearchParams(window.location.search).get("redirect");
-
-  if (!raw) return null;
-
-  const target = raw.trim();
-
-  if (
-    !target.startsWith("/") ||
-    target.startsWith("//") ||
-    target.includes("\\")
-  ) {
-    return null;
-  }
-
-  if (/^\/(sign-in|sign-up|login|register)(\/|\?|$)/i.test(target)) {
-    return null;
-  }
-
-  return target;
-}
-
 export default function SignInPage() {
   const router = useRouter();
 
@@ -105,11 +77,9 @@ export default function SignInPage() {
         return;
       }
 
-      // Every role lands on the homepage after signing in. A safe same-site
-      // `?redirect=` target (for example from a protected dashboard page) is
-      // still honoured.
-      const destination = getSafeRedirectTarget() ?? "/";
-
+      // Every role (patient, doctor, admin) lands on the public homepage after
+      // signing in. Any `?redirect=` query parameter is intentionally ignored
+      // so a role can never be sent into another role's protected workspace.
       setMessageType("success");
       setMessage("Login successful! Redirecting…");
 
@@ -122,7 +92,7 @@ export default function SignInPage() {
       // never returns to this half-submitted form. Navigating home is enough
       // to pick up the new session in the Navbar; a router.refresh() here can
       // race with the navigation and cancel the redirect.
-      router.replace(destination);
+      router.replace("/");
     } catch (error) {
       console.error("Login error:", error);
 
@@ -148,7 +118,7 @@ export default function SignInPage() {
     try {
       const { data, error } = await signIn.social({
         provider: "google",
-        callbackURL: getSafeRedirectTarget() ?? "/",
+        callbackURL: "/",
       });
 
       if (error) {
@@ -383,7 +353,7 @@ export default function SignInPage() {
           </button>
 
           {/* Quick Demo Credentials */}
-          <div className="mt-6 rounded-xl border border-gray-100 bg-gray-50 p-4">
+          {/* <div className="mt-6 rounded-xl border border-gray-100 bg-gray-50 p-4">
             <h3 className="mb-1 text-[11px] font-bold uppercase tracking-wider text-gray-500">
               Quick Demo Credentials
             </h3>
@@ -406,7 +376,7 @@ export default function SignInPage() {
             <p className="mt-3 text-center text-[10px] text-gray-400">
               Demo accounts must be configured by the administrator.
             </p>
-          </div>
+          </div> */}
 
           {/* Register Link */}
           <p className="mt-6 text-center text-xs text-gray-500">

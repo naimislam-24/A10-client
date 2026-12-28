@@ -460,8 +460,8 @@ export function Navbar({ role = null, userName }: NavbarProps) {
 
       setMobileOpen(false);
 
-      // Signing out lands on the public homepage with the logged-out Navbar.
-      router.replace("/");
+      // Signing out always returns to the Sign In screen.
+      router.replace("/sign-in");
       router.refresh();
     } catch (error) {
       console.error("Sign out failed:", error);

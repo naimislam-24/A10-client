@@ -180,9 +180,10 @@ export default function SignUpPage() {
     }
 
     setLoading(true);
+    let redirecting = false;
 
     try {
-      const { error } = await signUp.email({
+      const { data, error } = await signUp.email({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -205,13 +206,22 @@ export default function SignUpPage() {
         return;
       }
 
-      setMessageType("success");
-      setMessage("Account created successfully!");
+      if (!data?.user) {
+        setMessageType("error");
+        setMessage(
+          "We couldn't complete your registration. Please try again.",
+        );
+        return;
+      }
 
-      // Redirect after successful registration
-      //   router.push("/dashboard");
-      router.push("/");
-      router.refresh();
+      setMessageType("success");
+      setMessage("Account created successfully! Redirecting…");
+
+      // Every role (patient, doctor, admin) lands on the public homepage after
+      // a successful registration. Keep the loading state active until this
+      // page unmounts so the form can't be submitted twice while redirecting.
+      redirecting = true;
+      router.replace("/");
     } catch (error) {
       console.error("Registration error:", error);
 
@@ -222,7 +232,7 @@ export default function SignUpPage() {
           : "Something went wrong. Please try again.",
       );
     } finally {
-      setLoading(false);
+      if (!redirecting) setLoading(false);
     }
   };
 

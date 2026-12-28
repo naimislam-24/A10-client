@@ -699,9 +699,7 @@ export default function DoctorBookingsPage() {
 
   useEffect(() => {
     if (!isPending && !user) {
-      const intended = "/dashboard/doctor/bookings";
-
-      router.replace(`/sign-in?redirect=${encodeURIComponent(intended)}`);
+      router.replace("/sign-in");
     }
   }, [isPending, user, router]);
 

@@ -802,9 +802,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!isPending && !user) {
-      const intended = "/profile";
-
-      router.replace(`/sign-in?redirect=${encodeURIComponent(intended)}`);
+      router.replace("/sign-in");
     }
   }, [isPending, user, router]);
 
