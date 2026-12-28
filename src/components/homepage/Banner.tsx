@@ -30,6 +30,7 @@ import {
 
 import QuickAiTriage from "@/components/homepage/QuickAiTriage";
 import { useAsyncData } from "@/hooks/use-async-data";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatTaka } from "@/lib/booking-format";
@@ -142,9 +143,42 @@ export default function Banner() {
   const {
     data: statsData,
     isLoading: statsLoading,
+    isRefreshing: statsRefreshing,
     error: statsError,
     reload: reloadStats,
+    refresh: refreshStats,
   } = useAsyncData(loadStats, "Unable to load platform metrics right now.");
+
+  // Keep Trust Metrics in sync with MongoDB while that tab is open: resync on
+  // tab activation, window focus/visibility, and a 15s poll. The other tabs
+  // never trigger stats requests.
+  const statsDataRef = useRef(statsData);
+  const statsErrorRef = useRef(statsError);
+  const trustTabActiveRef = useRef(false);
+
+  useEffect(() => {
+    statsDataRef.current = statsData;
+    statsErrorRef.current = statsError;
+    trustTabActiveRef.current = activeTab === "Trust Metrics";
+  }, [statsData, statsError, activeTab]);
+
+  const refreshStatsIfTrustTabActive = useCallback(() => {
+    if (trustTabActiveRef.current) refreshStats();
+  }, [refreshStats]);
+
+  useAutoRefresh(refreshStatsIfTrustTabActive, { intervalMs: 15000 });
+
+  useEffect(() => {
+    if (activeTab !== "Trust Metrics") return;
+
+    if (statsDataRef.current !== null) {
+      // Quiet refresh keeps the current cards on screen while updating them.
+      refreshStats();
+    } else if (statsErrorRef.current) {
+      // Recover from a failed first load with a visible loading state.
+      reloadStats();
+    }
+  }, [activeTab, refreshStats, reloadStats]);
 
   const liveDoctors = useMemo(() => {
     const list = [...(doctorsData?.data.doctors ?? [])];
@@ -419,41 +453,54 @@ export default function Banner() {
   // Trust metrics derived from real database aggregates
   // ---------------------------------------------------------------------
   const stats = statsData?.data.stats ?? null;
-  const statsPlaceholder = statsLoading ? "…" : "—";
+  const statsUnavailable = !statsLoading && Boolean(statsError);
+  const formatCount = (value: number) => value.toLocaleString("en-US");
 
+  // The satisfaction hint line is always rendered (loading, empty reviews and
+  // rated states), which keeps the two card rows the same height in every
+  // state and on every breakpoint.
+  const satisfactionHint = stats
+    ? stats.satisfactionRate === null
+      ? "No reviews yet"
+      : `${formatCount(stats.reviewCount)} ${
+          stats.reviewCount === 1 ? "review" : "reviews"
+        }`
+    : "\u00A0";
+
+  // Ordered so Verified Doctors + Patient Satisfaction form the first row and
+  // Completed Appointments + Registered Patients form the second row, matching
+  // the existing 2x2 Trust Metrics card layout.
   const trustMetrics = [
     {
-      value: stats
-        ? stats.completedConsultations.toLocaleString("en-US")
-        : statsPlaceholder,
-      label: "Consultations Completed",
-      hint: undefined as string | undefined,
-      icon: Users,
+      key: "verified-doctors",
+      value: stats ? formatCount(stats.verifiedDoctors) : "—",
+      label: "Verified Doctors",
+      hint: null as string | null,
+      icon: ShieldCheck,
     },
     {
+      key: "patient-satisfaction",
       value:
         stats && stats.satisfactionRate !== null
           ? `${stats.satisfactionRate}%`
-          : statsPlaceholder,
+          : "—",
       label: "Patient Satisfaction",
-      hint:
-        stats && stats.satisfactionRate === null ? "No reviews yet" : undefined,
+      hint: satisfactionHint,
       icon: Star,
     },
     {
-      value: stats ? `${stats.doubleBookedRate}%` : statsPlaceholder,
-      label: "Double-Booked Slots",
-      hint:
-        stats && stats.activeBookings === 0
-          ? "No active bookings yet"
-          : undefined,
+      key: "completed-appointments",
+      value: stats ? formatCount(stats.completedAppointments) : "—",
+      label: "Completed Appointments",
+      hint: null as string | null,
       icon: CalendarCheck,
     },
     {
-      value: "24/7",
-      label: "AI Symptom Triage",
-      hint: undefined as string | undefined,
-      icon: Bot,
+      key: "registered-patients",
+      value: stats ? formatCount(stats.registeredPatients) : "—",
+      label: "Registered Patients",
+      hint: null as string | null,
+      icon: Users,
     },
   ];
 
@@ -961,14 +1008,35 @@ export default function Banner() {
 
               {/* Trust metrics */}
               {activeTab === "Trust Metrics" && (
-                <>
-                  <div className="grid grid-cols-2 gap-3">
+                <div
+                  role="group"
+                  aria-label="Live platform trust metrics"
+                  aria-busy={statsLoading || statsRefreshing}
+                  className="grid"
+                >
+                  {/* Success layer. It stays mounted (visually hidden) while
+                      loading or errored so the card grid always defines the
+                      exact Trust Metrics panel size in every state. */}
+                  <div
+                    aria-hidden={
+                      statsLoading || statsUnavailable ? true : undefined
+                    }
+                    className={cn(
+                      "col-start-1 row-start-1 grid grid-cols-2 gap-3",
+                      (statsLoading || statsUnavailable) &&
+                        "pointer-events-none invisible select-none",
+                    )}
+                  >
                     {trustMetrics.map((metric) => (
                       <div
-                        key={metric.label}
+                        key={metric.key}
                         className="rounded-xl border border-border bg-muted/40 p-3"
                       >
-                        <metric.icon size={18} className="mb-1 text-primary" />
+                        <metric.icon
+                          size={18}
+                          aria-hidden="true"
+                          className="mb-1 text-primary"
+                        />
 
                         <p className="text-xl font-bold text-primary">
                           {metric.value}
@@ -978,28 +1046,75 @@ export default function Banner() {
                           {metric.label}
                         </p>
 
-                        {metric.hint && (
-                          <p className="mt-0.5 text-[10px] text-muted-foreground">
-                            {metric.hint}
+                        {metric.hint !== null && (
+                          <p className="mt-0.5 text-[10px] leading-[15px] text-muted-foreground">
+                            {metric.hint || "\u00A0"}
                           </p>
                         )}
                       </div>
                     ))}
                   </div>
 
-                  {statsError && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Live platform metrics are unavailable right now.{" "}
+                  {/* Loading state */}
+                  {statsLoading && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      aria-label="Loading live platform metrics"
+                      className="col-start-1 row-start-1 grid grid-cols-2 gap-3"
+                    >
+                      {trustMetrics.map((metric) => (
+                        <div
+                          key={metric.key}
+                          className="h-full animate-pulse rounded-xl border border-border bg-muted/40 p-3"
+                        >
+                          <div className="mb-1 h-[18px] w-[18px] rounded bg-primary/15" />
+                          <div className="flex h-7 items-center">
+                            <div className="h-5 w-12 rounded bg-primary/15" />
+                          </div>
+                          <div className="mt-1 h-4 w-4/5 rounded bg-muted" />
+                          {metric.hint !== null && (
+                            <div className="mt-0.5 flex h-[15px] items-center">
+                              <div className="h-2 w-14 rounded bg-muted" />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Error state */}
+                  {statsUnavailable && (
+                    <div
+                      role="alert"
+                      className="col-start-1 row-start-1 flex min-h-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2 text-center"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <AlertCircle
+                          size={16}
+                          aria-hidden="true"
+                          className="shrink-0 text-destructive"
+                        />
+                        <p className="text-xs font-semibold text-foreground">
+                          Couldn&apos;t load live metrics
+                        </p>
+                      </div>
+
+                      <p className="line-clamp-2 text-[11px] leading-4 text-muted-foreground">
+                        {statsError}
+                      </p>
+
                       <button
                         type="button"
                         onClick={reloadStats}
-                        className="font-semibold text-primary hover:underline"
+                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[11px] font-semibold text-primary transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                       >
-                        Retry
+                        <RefreshCw size={12} aria-hidden="true" />
+                        Try again
                       </button>
-                    </p>
+                    </div>
                   )}
-                </>
+                </div>
               )}
             </div>
 

@@ -110,10 +110,15 @@ export interface FeaturedDoctorListData {
 
 /** Payload of `GET /api/public/stats` — real aggregates for the banner. */
 export interface PublicPlatformStats {
+  /** Active approved/verified doctor accounts. */
   verifiedDoctors: number;
+  /** Active registered patient accounts. */
+  registeredPatients: number;
   departments: number;
   totalAppointments: number;
   completedConsultations: number;
+  /** Appointments with a completed status (same aggregate as completedConsultations). */
+  completedAppointments: number;
   averageRating: number | null;
   reviewCount: number;
   /** Average rating as a percentage of 5; `null` until the first review. */
