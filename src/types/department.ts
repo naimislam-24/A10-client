@@ -9,4 +9,6 @@ export interface DepartmentSummary {
 export interface DepartmentListData {
   departments: DepartmentSummary[];
   totalVerifiedDoctors: number;
+  /** Distinct cities of verified doctors, for the location filter suggestions. */
+  cities?: string[];
 }

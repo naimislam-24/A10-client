@@ -26,8 +26,38 @@ export const doctorService = {
       query.search = params.search.trim();
     }
 
-    if (params.city?.trim()) {
-      query.city = params.city.trim();
+    const location = params.location?.trim() || params.city?.trim();
+
+    if (location) {
+      query.location = location;
+    }
+
+    if (
+      typeof params.minFee === "number" &&
+      Number.isFinite(params.minFee) &&
+      params.minFee >= 0
+    ) {
+      query.minFee = String(params.minFee);
+    }
+
+    if (
+      typeof params.maxFee === "number" &&
+      Number.isFinite(params.maxFee) &&
+      params.maxFee >= 0
+    ) {
+      query.maxFee = String(params.maxFee);
+    }
+
+    if (params.sort) {
+      query.sort = params.sort;
+    }
+
+    if (typeof params.page === "number" && params.page > 1) {
+      query.page = String(Math.floor(params.page));
+    }
+
+    if (typeof params.limit === "number" && params.limit > 0) {
+      query.limit = String(Math.floor(params.limit));
     }
 
     if (params.verifiedOnly) {

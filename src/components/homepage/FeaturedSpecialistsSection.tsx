@@ -50,7 +50,7 @@ export default function FeaturedSpecialistsSection() {
     <section
       id="featured-specialists"
       aria-labelledby="featured-specialists-heading"
-      className="relative w-full overflow-hidden border-t border-border/60 bg-secondary/30 py-14 sm:py-16 lg:py-20"
+      className="relative w-full scroll-mt-20 overflow-hidden border-t border-border/60 bg-secondary/30 py-14 sm:py-16 lg:py-20"
     >
       <div
         aria-hidden="true"

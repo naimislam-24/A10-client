@@ -970,13 +970,23 @@ export default function Banner() {
                           </button>
                         </div>
 
-                        <Link
-                          href={`/doctors/${encodeURIComponent(currentDoctor.id)}`}
+                        {/* Keeps the same look; scrolls to the specialists
+                            section instead of leaving the homepage. */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            document
+                              .getElementById("featured-specialists")
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              })
+                          }
                           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                         >
                           Book Slot
                           <ArrowRight size={16} />
-                        </Link>
+                        </button>
                       </div>
                     </>
                   )}

@@ -60,9 +60,23 @@ export interface PublicDoctorReview {
   createdAt: string | null;
 }
 
+/** Sort order supported by `GET /api/doctors/public`. */
+export type PublicDoctorSort = "default" | "rating";
+
+/** Server-side pagination metadata returned by `GET /api/doctors/public`. */
+export interface PublicDoctorPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 /** Payload of `GET /api/doctors/public`. */
 export interface PublicDoctorListData {
   doctors: PublicDoctor[];
+  pagination?: PublicDoctorPagination;
 }
 
 /** Payload of `GET /api/doctors/public/:id`. */
@@ -135,6 +149,14 @@ export interface PublicStatsData {
 export interface PublicDoctorParams {
   department?: string;
   search?: string;
+  /** City / location filter (matches city or clinic). */
+  location?: string;
+  /** Backwards-compatible alias of `location`. */
   city?: string;
+  minFee?: number;
+  maxFee?: number;
+  sort?: PublicDoctorSort;
+  page?: number;
+  limit?: number;
   verifiedOnly?: boolean;
 }
