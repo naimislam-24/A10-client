@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 
+import QuickAiTriage from "@/components/homepage/QuickAiTriage";
 import { useAsyncData } from "@/hooks/use-async-data";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -112,7 +113,6 @@ export default function Banner() {
   const [doctorIndex, setDoctorIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
-  const [triageStep, setTriageStep] = useState(false);
 
   // Real approved + verified doctors, departments and platform metrics.
   const loadDoctors = useCallback(
@@ -714,10 +714,7 @@ export default function Banner() {
             {/* AI shortcut */}
             <button
               type="button"
-              onClick={() => {
-                setActiveTab("Quick AI Triage");
-                setTriageStep(false);
-              }}
+              onClick={() => setActiveTab("Quick AI Triage")}
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-foreground hover:underline"
             >
               <Bot size={18} />
@@ -769,9 +766,22 @@ export default function Banner() {
             </div>
 
             <div className="mt-4" role="tabpanel">
-              {/* Live doctors */}
-              {activeTab === "Live Doctors" && (
-                <div className="rounded-2xl border border-border bg-muted/40 p-4">
+              {/* Live Doctors and Quick AI Triage share one identical grid slot.
+                  The Live Doctors panel sets the slot dimensions; Triage
+                  overlays it with internal scrolling, so switching between the
+                  two tabs never changes the banner height or width. */}
+              {(activeTab === "Live Doctors" ||
+                activeTab === "Quick AI Triage") && (
+                <div className="grid">
+                  {/* Live doctors (kept mounted to define the exact slot size) */}
+                  <div
+                    aria-hidden={activeTab !== "Live Doctors"}
+                    className={cn(
+                      "col-start-1 row-start-1 min-w-0 rounded-2xl border border-border bg-muted/40 p-4",
+                      activeTab !== "Live Doctors" &&
+                        "pointer-events-none invisible select-none",
+                    )}
+                  >
                   {doctorsLoading ? (
                     <div
                       role="status"
@@ -923,36 +933,29 @@ export default function Banner() {
                       </div>
                     </>
                   )}
-                </div>
-              )}
-
-              {/* Quick AI triage */}
-              {activeTab === "Quick AI Triage" && (
-                <div className="rounded-2xl border border-border bg-muted/40 p-4">
-                  <div className="flex items-center gap-2 text-primary">
-                    <Bot size={23} />
-                    <h3 className="font-bold">AI Health Assistant</h3>
                   </div>
 
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    Find the right specialist for your healthcare needs.
-                  </p>
+                  {/* Quick AI Triage overlays the exact Live Doctors slot */}
+                  <div className="relative col-start-1 row-start-1 min-w-0">
+                    {activeTab === "Quick AI Triage" && (
+                      <div className="absolute inset-0 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-muted/40 p-4">
+                        <div className="flex shrink-0 items-center gap-2 text-primary">
+                          <Bot size={20} className="shrink-0" />
+                          <div className="min-w-0">
+                            <h3 className="text-sm leading-tight font-bold">
+                              AI Health Assistant
+                            </h3>
+                            <p className="text-[11px] leading-4 text-muted-foreground">
+                              Find the right specialist for your healthcare
+                              needs.
+                            </p>
+                          </div>
+                        </div>
 
-                  {triageStep ? (
-                    <p className="mt-3 rounded-lg bg-accent p-3 text-sm text-primary">
-                      Choose a specialty from the search section to explore
-                      available doctors.
-                    </p>
-                  ) : (
-                    <button
-                      // href={"/ai-assistant"}
-                      type="button"
-                      onClick={() => setTriageStep(true)}
-                      className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                    >
-                      Get Started
-                    </button>
-                  )}
+                        <QuickAiTriage />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
