@@ -102,9 +102,14 @@ export default function PatientDashboardProvider({
 
   useEffect(() => {
     if (!isPending && !user) {
-      // Unauthenticated visitors go to Sign In; after signing in every role
-      // lands on the homepage, never back inside this protected workspace.
-      router.replace("/sign-in");
+      // Carry the page that was asked for so signing in returns here instead
+      // of the homepage; the sign-in screen only honours a callback that
+      // belongs to the signed-in role's own workspace.
+      const callbackUrl = `${window.location.pathname}${window.location.search}`;
+
+      router.replace(
+        `/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+      );
     }
   }, [isPending, user, router]);
 

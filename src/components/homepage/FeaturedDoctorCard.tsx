@@ -145,15 +145,15 @@ export function FeaturedDoctorCard({ doctor }: FeaturedDoctorCardProps) {
           {rating !== null && (
             <span
               title={`${rating.toFixed(1)} average rating from ${reviewLabel}`}
-              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold leading-snug text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-bold leading-snug text-foreground"
             >
               <Star
                 aria-hidden="true"
                 className="size-4 fill-amber-400 text-amber-400"
               />
               {rating.toFixed(1)}
-              <span className="sr-only">
-                average rating from {reviewLabel}
+              <span className="text-xs font-normal text-muted-foreground">
+                ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
               </span>
             </span>
           )}
@@ -255,7 +255,7 @@ export function FeaturedDoctorCardSkeleton() {
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
           <Skeleton className="h-5 w-1/2 rounded-md bg-muted" />
-          <Skeleton className="h-5 w-11 rounded-md bg-muted" />
+          <Skeleton className="h-5 w-20 rounded-md bg-muted" />
         </div>
         <Skeleton className="mt-2 h-4 w-3/5 rounded-md bg-muted" />
         <Skeleton className="mt-5 h-4 w-11/12 rounded-md bg-muted" />

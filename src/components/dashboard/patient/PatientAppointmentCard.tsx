@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { BookingPaymentBadge } from "@/components/dashboard/shared/BookingStatusBadge";
 import { AppointmentStatusBadge } from "@/components/dashboard/shared/StatusBadges";
 import { PayNowButton } from "@/components/payment/PayNowButton";
+import { AppointmentReview } from "@/components/dashboard/patient/AppointmentReview";
 import {
   formatAppointmentDate,
   formatAppointmentDateShort,
@@ -242,6 +243,8 @@ export function PatientAppointmentCard({
             </div>
           </>
         )}
+
+        <AppointmentReview appointment={appointment} />
       </CardContent>
     </Card>
   );

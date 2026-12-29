@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AppointmentReview } from "@/components/dashboard/patient/AppointmentReview";
 import { usePatientSession } from "@/components/dashboard/patient/PatientDashboardProvider";
 import {
   BookingPaymentBadge,
@@ -315,6 +316,17 @@ export function PaymentResultCard({
             </div>
           </div>
         )}
+
+        {/* Review & rating for this verified, paid consultation */}
+        {isPaid && result.bookingId ? (
+          <AppointmentReview
+            appointment={{
+              id: result.bookingId,
+              status: result.appointmentStatus,
+              paymentStatus: result.paymentStatus,
+            }}
+          />
+        ) : null}
 
         {/* Actions */}
         <div className="flex flex-col gap-2 sm:flex-row">

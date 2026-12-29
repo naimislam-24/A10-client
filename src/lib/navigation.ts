@@ -235,3 +235,45 @@ export function dashboardHomeForRole(role?: string | null): string {
   if (role === "patient") return "/dashboard/patient";
   return "/dashboard/admin";
 }
+
+/**
+ * Destination after a successful sign-in.
+ *
+ * The proxy (and the dashboard guards) bounce signed-out visitors to
+ * `/sign-in?callbackUrl=…` so "Go to Dashboard" returns to the page that was
+ * asked for instead of dropping the visitor on the homepage. The callback is
+ * only honoured when it is a same-origin path inside the workspace of the role
+ * that just signed in — a crafted link can never send an account into another
+ * role's protected workspace or off-site. Everything else keeps the homepage.
+ */
+export function resolvePostSignInDestination(
+  callbackUrl: string | null | undefined,
+  role?: string | null,
+): string {
+  if (!callbackUrl || !role || !(role in roleMeta)) return "/";
+
+  // Browsers normalise `\` to `/`, so reject it up-front rather than letting a
+  // crafted value quietly resolve into a different path.
+  if (callbackUrl.includes("\\")) return "/";
+
+  const origin = "http://caresync.local";
+  let url: URL;
+
+  try {
+    url = new URL(callbackUrl, origin);
+  } catch {
+    return "/";
+  }
+
+  // Rejects absolute and protocol-relative URLs (`//evil.example`) as well as
+  // anything that escaped the origin after normalisation.
+  if (url.origin !== origin) return "/";
+
+  const home = dashboardHomeForRole(role);
+  const { pathname } = url;
+
+  // Validate the path alone; the query string and fragment travel with it.
+  if (pathname !== home && !pathname.startsWith(`${home}/`)) return "/";
+
+  return `${pathname}${url.search}${url.hash}`;
+}

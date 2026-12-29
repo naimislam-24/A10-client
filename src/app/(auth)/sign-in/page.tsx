@@ -15,7 +15,9 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
+import { resolvePostSignInDestination } from "@/lib/navigation";
 import { CurrentYear } from "@/components/shared/CurrentYear";
+import type { UserRole } from "@/types";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -77,9 +79,19 @@ export default function SignInPage() {
         return;
       }
 
-      // Every role (patient, doctor, admin) lands on the public homepage after
-      // signing in. Any `?redirect=` query parameter is intentionally ignored
-      // so a role can never be sent into another role's protected workspace.
+      // The proxy sends signed-out visitors here with `?callbackUrl=` so a
+      // "Go to Dashboard" click returns to the page that was asked for. The
+      // callback is only honoured when it belongs to the workspace of the
+      // role that just signed in (see resolvePostSignInDestination); every
+      // other case still lands on the public homepage.
+      const callbackUrl = new URLSearchParams(window.location.search).get(
+        "callbackUrl",
+      );
+      const destination = resolvePostSignInDestination(
+        callbackUrl,
+        (data.user as { role?: UserRole }).role,
+      );
+
       setMessageType("success");
       setMessage("Login successful! Redirecting…");
 
@@ -89,10 +101,11 @@ export default function SignInPage() {
       redirecting = true;
 
       // Replace the sign-in entry in history so pressing Back after logging in
-      // never returns to this half-submitted form. Navigating home is enough
-      // to pick up the new session in the Navbar; a router.refresh() here can
-      // race with the navigation and cancel the redirect.
-      router.replace("/");
+      // never returns to this half-submitted form. Navigating to the resolved
+      // destination is enough to pick up the new session in the Navbar; a
+      // router.refresh() here can race with the navigation and cancel the
+      // redirect.
+      router.replace(destination);
     } catch (error) {
       console.error("Login error:", error);
 

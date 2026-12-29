@@ -8,7 +8,16 @@ export async function proxy(request: NextRequest) {
   });
 
   if (!session) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    // Keep the page the visitor asked for so signing in returns them there
+    // instead of dropping them on the homepage (the sign-in screen only
+    // honours a callback that belongs to the signed-in role's own workspace).
+    const signInUrl = new URL("/sign-in", request.url);
+    signInUrl.searchParams.set(
+      "callbackUrl",
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    );
+
+    return NextResponse.redirect(signInUrl);
   }
 
   return NextResponse.next();
