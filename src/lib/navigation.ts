@@ -7,6 +7,7 @@ import {
   CreditCard,
   HeartPulse,
   LayoutDashboard,
+  ListOrdered,
   ReceiptText,
   ShieldCheck,
   Stethoscope,
@@ -36,6 +37,7 @@ export const publicNavigation: PublicNavItem[] = [
     icon: HeartPulse,
     description: "Back to the CareSync home page",
   },
+
   {
     label: "Find Specialists",
     href: "/find-specialists",
@@ -43,10 +45,16 @@ export const publicNavigation: PublicNavItem[] = [
     description: "Search verified doctors by specialty and availability",
   },
   {
-    label: "Departments",
+    label: "Clinics & Departments",
     href: "/departments",
     icon: Building2,
     description: "Explore clinics and medical departments",
+  },
+  {
+    label: "How It Works",
+    href: "/#how-it-works",
+    icon: ListOrdered,
+    description: "Four simple steps from finding a doctor to consultation",
   },
   {
     label: "AI Health Assistant",
