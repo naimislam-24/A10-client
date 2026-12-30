@@ -209,42 +209,42 @@ export function PatientAppointmentCard({
                 ) : null}
               </div>
 
-              {canPay || canCancel ? (
-                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                  {canPay ? (
-                    <PayNowButton
-                      bookingId={appointment.id}
-                      slotId={appointment.slotId}
-                      disabled={isCancelling || payDisabled}
-                      className="h-8 w-auto rounded-lg px-3 text-xs"
-                    />
-                  ) : null}
-                  {canCancel ? (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => onCancel?.(appointment)}
-                      disabled={isCancelling || cancelDisabled}
-                      aria-busy={isCancelling}
-                      aria-label={`Cancel appointment with ${appointment.doctorName}`}
-                      className="h-8 px-3"
-                    >
-                      {isCancelling ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Ban className="size-3.5" />
-                      )}
-                      {isCancelling ? "Cancelling…" : "Cancel Appointment"}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                {canPay ? (
+                  <PayNowButton
+                    bookingId={appointment.id}
+                    slotId={appointment.slotId}
+                    disabled={isCancelling || payDisabled}
+                    className="h-8 w-auto rounded-lg px-3 text-xs"
+                  />
+                ) : null}
+                {canCancel ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => onCancel?.(appointment)}
+                    disabled={isCancelling || cancelDisabled}
+                    aria-busy={isCancelling}
+                    aria-label={`Cancel appointment with ${appointment.doctorName}`}
+                    className="h-8 px-3"
+                  >
+                    {isCancelling ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Ban className="size-3.5" />
+                    )}
+                    {isCancelling ? "Cancelling…" : "Cancel Appointment"}
+                  </Button>
+                ) : null}
+                <AppointmentReview
+                  appointment={appointment}
+                  disabled={isCancelling || payDisabled}
+                />
+              </div>
             </div>
           </>
         )}
-
-        <AppointmentReview appointment={appointment} />
       </CardContent>
     </Card>
   );

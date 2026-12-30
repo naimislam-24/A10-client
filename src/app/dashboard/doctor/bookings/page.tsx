@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarClock,
+  CheckCircle2,
   Clock,
   CreditCard,
   Eye,
@@ -80,6 +81,19 @@ function timestampOf(value: string | null | undefined): number {
   const time = Date.parse(value);
 
   return Number.isNaN(time) ? 0 : time;
+}
+
+/**
+ * A doctor may only finish a consultation that is still pending or confirmed —
+ * completed and cancelled bookings are never re-completable (the backend
+ * enforces the same rule atomically).
+ */
+function isCompletable(booking: BookingRecord): boolean {
+  const status = String(booking.status || booking.bookingStatus || "")
+    .trim()
+    .toLowerCase();
+
+  return status === "pending" || status === "confirmed";
 }
 
 function CenteredLoading({ message }: { message: string }) {
@@ -200,6 +214,7 @@ function DoctorBookingsContent({
     null,
   );
   const [detailLoadingId, setDetailLoadingId] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
 
   const loadBookings = useCallback(
     () => bookingService.getDoctorBookings(email).then((response) => response.data),
@@ -241,6 +256,41 @@ function DoctorBookingsContent({
         ? selectedFromList
         : selectedBooking
       : (selectedBooking ?? selectedFromList);
+
+  /**
+   * Marks this consultation as finished for the signed-in doctor. The backend
+   * verifies the JWT, the ownership and the current status, so a patient or a
+   * different doctor can never trigger this transition.
+   */
+  const completeBooking = async (booking: BookingRecord) => {
+    if (completingId) return;
+
+    setCompletingId(booking.id);
+
+    try {
+      await bookingService.completeDoctorBooking(booking.id, email);
+
+      toast.success("Appointment marked as completed", {
+        description: `The consultation with ${booking.patientName} is now completed.`,
+      });
+
+      // Quiet refetch so the badge flips to Completed in place (and the open
+      // detail dialog picks up the newer record) without a skeleton flash.
+      refresh();
+    } catch (completeError) {
+      toast.error("Couldn't complete this appointment", {
+        description: getApiErrorMessage(
+          completeError,
+          "The appointment status was not changed.",
+        ),
+      });
+
+      // Resync in case the status changed elsewhere (another device, cancel).
+      refresh();
+    } finally {
+      setCompletingId(null);
+    }
+  };
 
   const openBookingDetails = async (booking: BookingRecord) => {
     setSelectedBooking(booking);
@@ -446,16 +496,41 @@ function DoctorBookingsContent({
                         {formatBookingDateTime(booking.createdAt)}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => void openBookingDetails(booking)}
-                          aria-label={`View booking request from ${booking.patientName}`}
-                        >
-                          <Eye aria-hidden="true" className="size-3.5" />
-                          View
-                        </Button>
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 whitespace-nowrap">
+                          {isCompletable(booking) && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => void completeBooking(booking)}
+                              disabled={completingId !== null}
+                              aria-busy={completingId === booking.id}
+                              aria-label={`Mark appointment with ${booking.patientName} as completed`}
+                            >
+                              {completingId === booking.id ? (
+                                <Loader2
+                                  aria-hidden="true"
+                                  className="size-3.5 animate-spin"
+                                />
+                              ) : (
+                                <CheckCircle2
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
+                              )}
+                              Complete
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void openBookingDetails(booking)}
+                            aria-label={`View booking request from ${booking.patientName}`}
+                          >
+                            <Eye aria-hidden="true" className="size-3.5" />
+                            View
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );

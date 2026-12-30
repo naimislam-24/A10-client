@@ -56,6 +56,24 @@ export const bookingService = {
       ),
     ),
 
+  /**
+   * Signed-in doctor marks one of their own consultations as finished.
+   * The backend re-checks the JWT identity, the ownership of the booking and
+   * the current status, so only the assigned doctor can complete a booking
+   * and only while it is still pending or confirmed.
+   */
+  completeDoctorBooking: async (
+    bookingId: string,
+    email: string,
+  ): Promise<ApiEnvelope<BookingData>> =>
+    withAuth(email, (config) =>
+      axios.patch<ApiEnvelope<BookingData>>(
+        `${API_URL}/api/doctor/bookings/${encodeURIComponent(bookingId)}/complete`,
+        {},
+        config,
+      ),
+    ),
+
   /** Signed-in doctor's single booking request. */
   getDoctorBooking: async (
     bookingId: string,

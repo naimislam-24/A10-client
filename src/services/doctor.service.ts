@@ -95,15 +95,15 @@ export const doctorService = {
   },
 
   /**
-   * Approved specialists for the homepage (max 6). Rated doctors come first,
-   * sorted by average patient rating and then by review count; unrated
-   * doctors follow alphabetically with `rating: null`.
+   * Top-rated approved, verified doctors for the homepage (max 6). Uses the
+   * live `reviews` aggregation: average rating descending, total review count
+   * as the tie-breaker, and only doctors with at least one real review.
    */
   getFeaturedDoctors: async (): Promise<
     ApiEnvelope<FeaturedDoctorListData>
   > => {
     const { data } = await axios.get<ApiEnvelope<FeaturedDoctorListData>>(
-      `${API_URL}/api/featured-doctors`,
+      `${API_URL}/api/reviews/top-rated`,
     );
 
     return data;

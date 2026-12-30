@@ -240,7 +240,10 @@ export default function PatientAppointmentsPage() {
         >
           <div className="flex items-center justify-between gap-3">
             <div className="-mx-1 min-w-0 overflow-x-auto px-1 pb-1">
-              <TabsList className="h-9 w-max" aria-label="Filter appointments by status">
+              <TabsList
+                className="h-9 w-max"
+                aria-label="Filter appointments by status"
+              >
                 {FILTERS.map((tab) => {
                   const active = filter === tab.value;
 
@@ -284,11 +287,7 @@ export default function PatientAppointmentsPage() {
             );
 
             return (
-              <TabsContent
-                key={tab.value}
-                value={tab.value}
-                className="mt-4"
-              >
+              <TabsContent key={tab.value} value={tab.value} className="mt-4">
                 {filtered.length === 0 ? (
                   <EmptyState
                     icon={tab.icon}
