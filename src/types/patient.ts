@@ -28,6 +28,8 @@ export interface PatientAppointment {
   status: PatientAppointmentStatus;
   slotId: string | null;
   paymentStatus: string | null;
+  /** Whether a document already exists in `reviews` for this appointment. */
+  hasReviewed?: boolean;
   createdAt: string | null;
   updatedAt: string | null;
   cancelledAt: string | null;

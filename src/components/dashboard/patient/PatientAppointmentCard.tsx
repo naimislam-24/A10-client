@@ -62,6 +62,8 @@ interface PatientAppointmentCardProps {
   cancelDisabled?: boolean;
   /** Disables Pay Now while another action on the list is in progress. */
   payDisabled?: boolean;
+  /** Refetches the appointment's `hasReviewed` flag after a review is submitted. */
+  onReviewSubmitted?: () => void;
   /** Condensed layout for the dashboard's recent appointments list. */
   compact?: boolean;
   className?: string;
@@ -73,6 +75,7 @@ export function PatientAppointmentCard({
   isCancelling = false,
   cancelDisabled = false,
   payDisabled = false,
+  onReviewSubmitted,
   compact = false,
   className,
 }: PatientAppointmentCardProps) {
@@ -240,6 +243,7 @@ export function PatientAppointmentCard({
                 <AppointmentReview
                   appointment={appointment}
                   disabled={isCancelling || payDisabled}
+                  onReviewSubmitted={onReviewSubmitted}
                 />
               </div>
             </div>

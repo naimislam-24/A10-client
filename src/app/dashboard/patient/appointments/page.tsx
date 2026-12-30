@@ -317,6 +317,7 @@ export default function PatientAppointmentsPage() {
                         isCancelling={cancellingId === appointment.id}
                         cancelDisabled={isCancelling}
                         payDisabled={isCancelling}
+                        onReviewSubmitted={refresh}
                       />
                     ))}
                   </div>

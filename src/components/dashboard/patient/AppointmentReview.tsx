@@ -31,6 +31,8 @@ export interface ReviewableAppointment {
   id: string;
   status: PatientAppointment["status"] | string;
   paymentStatus: PatientAppointment["paymentStatus"];
+  /** Server-provided flag from the `reviews` collection. */
+  hasReviewed?: boolean;
   /** Display-only doctor details read from the appointment record. */
   doctorName?: string;
   doctorImage?: string | null;
@@ -41,6 +43,8 @@ interface AppointmentReviewProps {
   className?: string;
   /** Disables the button while another action on the card is in progress. */
   disabled?: boolean;
+  /** Refetches appointments so `hasReviewed` comes from MongoDB again. */
+  onReviewSubmitted?: () => void;
 }
 
 /**
@@ -51,12 +55,15 @@ interface AppointmentReviewProps {
  * unchanged. Clicking it opens a modal with a 1–5 star rating and a comment;
  * the request sends only `{ appointmentId, rating, comment }` and the backend
  * re-derives patient/doctor identity, payment and completion status from the
- * verified JWT and MongoDB records.
+ * verified JWT and MongoDB records. The button's final "Review Submitted"
+ * state is driven solely by the server-provided `hasReviewed` flag; submitting
+ * or rejecting a duplicate refetches appointments from MongoDB.
  */
 export function AppointmentReview({
   appointment,
   className,
   disabled = false,
+  onReviewSubmitted,
 }: AppointmentReviewProps) {
   if (appointment.status !== "completed") {
     return null;
@@ -67,6 +74,7 @@ export function AppointmentReview({
       appointment={appointment}
       className={className}
       disabled={disabled}
+      onReviewSubmitted={onReviewSubmitted}
     />
   );
 }
@@ -75,6 +83,7 @@ function CompletedAppointmentReview({
   appointment,
   className,
   disabled = false,
+  onReviewSubmitted,
 }: AppointmentReviewProps) {
   const { data: session } = useSession();
   const email = session?.user?.email ?? "";
@@ -88,9 +97,10 @@ function CompletedAppointmentReview({
   const [comment, setComment] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
-  const alreadyReviewed = submitted || eligibility?.alreadyReviewed === true;
+  // Only the backend's `hasReviewed` (computed from the reviews collection)
+  // decides whether the Write Review button is replaced.
+  const alreadyReviewed = appointment.hasReviewed === true;
 
   const checkEligibility = async () => {
     setChecking(true);
@@ -159,13 +169,8 @@ function CompletedAppointmentReview({
         email,
       );
 
-      setSubmitted(true);
-      setEligibility((current) =>
-        current
-          ? { ...current, eligible: false, alreadyReviewed: true }
-          : current,
-      );
       setOpen(false);
+      onReviewSubmitted?.();
 
       toast.success("Review submitted", {
         description: "Thanks for sharing your experience with this consultation.",
@@ -179,15 +184,15 @@ function CompletedAppointmentReview({
       setFieldError(message);
       toast.error("Review not submitted", { description: message });
 
-      // A duplicate or no-longer-eligible response should switch the button to
-      // its final state and resync the server's verdict.
+      // A duplicate (409) means a review already exists in MongoDB: keep the
+      // error toast visible and resync the appointment list's `hasReviewed`.
       if (submitError && typeof submitError === "object" && "response" in submitError) {
         const status = (
           submitError as { response?: { status?: number } }
         ).response?.status;
 
         if (status === 409) {
-          await checkEligibility();
+          onReviewSubmitted?.();
         }
       }
     } finally {
@@ -280,7 +285,7 @@ function CompletedAppointmentReview({
                 Try again
               </Button>
             </div>
-          ) : eligibility && !eligibility.eligible && !eligibility.alreadyReviewed ? (
+          ) : eligibility && !eligibility.eligible ? (
             <p
               role="status"
               className="rounded-xl bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground"
