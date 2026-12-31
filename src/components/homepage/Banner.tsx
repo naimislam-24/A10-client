@@ -115,9 +115,10 @@ export default function Banner() {
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
 
-  // Real approved + verified doctors, departments and platform metrics.
+  // Reviewed doctors from the live Top Rated aggregation (only doctors with at
+  // least one valid review, sorted by average rating then review count).
   const loadDoctors = useCallback(
-    () => doctorService.getPublicDoctors({ verifiedOnly: true }),
+    () => doctorService.getFeaturedDoctors(),
     [],
   );
   const {
@@ -180,24 +181,22 @@ export default function Banner() {
     }
   }, [activeTab, refreshStats, reloadStats]);
 
-  const liveDoctors = useMemo(() => {
-    const list = [...(doctorsData?.data.doctors ?? [])];
-
-    // Rated doctors first (highest rating, then most reviews), then unrated.
-    return list.sort((a, b) => {
-      const aRating = typeof a.rating === "number" ? a.rating : null;
-      const bRating = typeof b.rating === "number" ? b.rating : null;
-
-      if (aRating !== null && bRating !== null) {
-        return bRating - aRating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
-      }
-
-      if (aRating !== null) return -1;
-      if (bRating !== null) return 1;
-
-      return a.name.localeCompare(b.name);
-    });
-  }, [doctorsData]);
+  // The API already returns only reviewed doctors in ranking order (unrounded
+  // average rating desc, review count desc), so keep that exact order and only
+  // keep doctors that actually have at least one valid (1-5) patient review.
+  const liveDoctors = useMemo(
+    () =>
+      (doctorsData?.data.doctors ?? []).filter(
+        (doctor) =>
+          typeof doctor.rating === "number" &&
+          Number.isFinite(doctor.rating) &&
+          doctor.rating >= 1 &&
+          doctor.rating <= 5 &&
+          typeof doctor.reviewCount === "number" &&
+          doctor.reviewCount >= 1,
+      ),
+    [doctorsData],
+  );
 
   const doctorCount = liveDoctors.length;
   const currentDoctor =
@@ -992,9 +991,11 @@ export default function Banner() {
                   )}
                   </div>
 
-                  {/* Quick AI Triage overlays the exact Live Doctors slot */}
-                  <div className="relative col-start-1 row-start-1 min-w-0">
-                    {activeTab === "Quick AI Triage" && (
+                  {/* Quick AI Triage overlays the exact Live Doctors slot.
+                      Only mounted while its tab is active so it never covers
+                      the Live Doctors panel and blocks its arrow buttons. */}
+                  {activeTab === "Quick AI Triage" && (
+                    <div className="relative col-start-1 row-start-1 min-w-0">
                       <div className="absolute inset-0 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-muted/40 p-4">
                         <div className="flex shrink-0 items-center gap-2 text-primary">
                           <Bot size={20} className="shrink-0" />
@@ -1011,8 +1012,8 @@ export default function Banner() {
 
                         <QuickAiTriage />
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               )}
 
